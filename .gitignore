@@ -1,0 +1,18 @@
+# Ignore all .log files
+*.log
+
+# Ignore node_modules directory
+node_modules/
+
+# Ignore all files in dist directory
+dist/
+
+# Ignore environment variable files
+.env
+
+# Ignore macOS specific files
+.DS_Store
+
+# Ignore compiled Python files
+__pycache__/
+*.py[cod]
