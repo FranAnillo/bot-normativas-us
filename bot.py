@@ -1,3 +1,4 @@
+import logging
 from telegram import Update, ReplyKeyboardMarkup
 from telegram.ext import Application, CommandHandler, MessageHandler, filters, ContextTypes
 import sqlite3
@@ -6,6 +7,9 @@ import nltk
 from sumy.parsers.plaintext import PlaintextParser
 from sumy.nlp.tokenizers import Tokenizer
 from sumy.summarizers.lsa import LsaSummarizer
+from transformers import pipeline
+import os
+from dotenv import load_dotenv  # Import load_dotenv to load environment variables from .env file
 
 # Descargar recursos NLTK
 nltk.download('punkt')
@@ -98,10 +102,9 @@ def extraer_palabras_clave(pregunta):
     return palabras_clave
 
 def generar_resumen(contenido, num_sentencias=2):
-    parser = PlaintextParser.from_string(contenido, Tokenizer("spanish"))
-    summarizer = LsaSummarizer()
-    resumen = summarizer(parser.document, num_sentencias)
-    return " ".join(str(oracion) for oracion in resumen)
+    summarizer = pipeline("summarization", model="facebook/bart-large-cnn")
+    resumen = summarizer(contenido, max_length=num_sentencias*30, min_length=num_sentencias*10, do_sample=False)
+    return resumen[0]['summary_text']
 
 def buscar_respuesta(pregunta):
     global normativa_seleccionada
@@ -125,17 +128,17 @@ def buscar_respuesta(pregunta):
                     ELSE 3 
                 END
         """, (normativa_seleccionada, consulta_clave, consulta_clave, consulta_clave, consulta_clave))
-        
+
         resultado = cursor.fetchone()
-        
-        if resultado:
-            tema, contenido, articulo = resultado
-            resumen = generar_resumen(contenido)
-            return f"*Resumen:*\n{resumen}\n\n*Contenido Completo:*\nNormativa: {tema}\nFuente: {articulo}\nContenido:\n{contenido}\n\n"
-        else:
+
+        if not resultado:
             return "Lo siento, no encontré información relevante en las normativas para esa pregunta."
+
+        tema, contenido, articulo = resultado
+        resumen = generar_resumen(contenido)
+        return f"*Resumen:*\n{resumen}\n\n*Contenido Completo:*\nNormativa: {tema}\nFuente: {articulo}\nContenido:\n{contenido}\n\n"
     except Exception as e:
-        print(f"Error al buscar en la base de datos: {e}")
+        logging.error(f"Error al buscar en la base de datos: {e}")
         return f"Hubo un error al buscar en la base de datos: {e}"
     finally:
         if conn:
@@ -143,7 +146,12 @@ def buscar_respuesta(pregunta):
 
 # Configuración del bot
 def main():
-    application = Application.builder().token("").build()
+    load_dotenv()  # Load environment variables from .env file
+    token = os.getenv('BOT_TOKEN')  # Access the token from environment variables
+    if not token:
+        raise ValueError("No BOT_TOKEN found in environment variables")
+    
+    application = Application.builder().token(token).build()
     application.add_handler(CommandHandler("start", start))
     application.add_handler(MessageHandler(filters.TEXT & ~filters.COMMAND, handle_message))
     application.run_polling()
