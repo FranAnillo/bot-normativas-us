@@ -16,3 +16,7 @@ dist/
 # Ignore compiled Python files
 __pycache__/
 *.py[cod]
+# Ignore SQLite database file 
+normativas_us.db 
+# Ignore virtual environment directory 
+env/
