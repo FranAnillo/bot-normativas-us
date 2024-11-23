@@ -8,17 +8,17 @@ from base_datos import cargar_datos, buscar_fragmento
 # Configuración del registro
 logging.basicConfig(level=logging.INFO)
 
-# Cargar el modelo de generación de texto (GPT-Neo)
-tokenizer = AutoTokenizer.from_pretrained("EleutherAI/gpt-neo-1.3B")
-modelo_generador = AutoModelForCausalLM.from_pretrained("EleutherAI/gpt-neo-1.3B")
+# # Cargar el modelo de generación de texto (GPT-Neo)
+# tokenizer = AutoTokenizer.from_pretrained("EleutherAI/gpt-neo-1.3B")
+# modelo_generador = AutoModelForCausalLM.from_pretrained("EleutherAI/gpt-neo-1.3B")
 
-generador = pipeline(
-    "text-generation", 
-    model=modelo_generador, 
-    tokenizer=tokenizer, 
-    truncation=True,  # Truncar entradas largas
-    pad_token_id=tokenizer.eos_token_id
-)
+# generador = pipeline(
+#     "text-generation", 
+#     model=modelo_generador, 
+#     tokenizer=tokenizer, 
+#     truncation=True,  # Truncar entradas largas
+#     pad_token_id=tokenizer.eos_token_id
+# )
 
 async def handle_message(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
     """Maneja los mensajes del usuario y genera respuestas."""
@@ -27,11 +27,11 @@ async def handle_message(update: Update, context: ContextTypes.DEFAULT_TYPE) -> 
     fragmentos = context.bot_data['fragmentos']
 
     # Buscar el artículo relevante
-    articulo_relevante = buscar_fragmento(pregunta_usuario, fragmentos, indice)
+    articulo_relevante, titulos = buscar_fragmento(pregunta_usuario, fragmentos, indice)
 
     # Registrar el flujo para depuración
     logging.info(f"Pregunta del usuario: {pregunta_usuario}")
-    logging.info(f"Artículo relevante encontrado: {articulo_relevante}")
+    logging.info(f"Artículos relevantes encontrados: {titulos}")
 
     # Validar el artículo antes de pasarlo al modelo
     if articulo_relevante:
@@ -39,19 +39,24 @@ async def handle_message(update: Update, context: ContextTypes.DEFAULT_TYPE) -> 
             # Crear el texto de entrada para el generador
             entrada = f"Pregunta: {pregunta_usuario}\nContexto: {articulo_relevante}\nRespuesta:"
             
-            # Generar la respuesta usando GPT-Neo
-            respuesta_generada = generador(
-                entrada, 
-                max_new_tokens=200, 
-                temperature=0.7, 
-                num_return_sequences=1
-            )[0]["generated_text"]
+            # # Generar la respuesta usando GPT-Neo
+            # respuesta_generada = generador(
+            #     entrada, 
+            #     max_new_tokens=200, 
+            #     temperature=0.7, 
+            #     num_return_sequences=1
+            # )[0]["generated_text"]
 
-            # Extraer solo la parte relevante de la respuesta
-            respuesta = respuesta_generada.split("Respuesta:")[-1].strip()
+            # # Extraer solo la parte relevante de la respuesta
+            respuesta = articulo_relevante
 
             if len(respuesta.split()) < 5:
                 respuesta = "Lo siento, la información encontrada no es suficiente para responder claramente tu pregunta."
+
+            # Agregar los artículos utilizados y normativa en la respuesta final
+            normativa = "Normativa General de la Universidad"  # Cambiar según corresponda
+            respuesta += f"\n\n---\nArtículos utilizados:\n" + "\n".join(titulos)
+            respuesta += f"\nNormativa: {normativa}"
         except Exception as e:
             logging.error(f"Error al generar respuesta con el modelo GPT-Neo: {e}")
             respuesta = "Lo siento, ocurrió un error al procesar tu pregunta."

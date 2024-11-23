@@ -53,15 +53,18 @@ def cargar_datos(directorio_pdfs):
 def buscar_fragmento(pregunta, fragmentos, indice, max_articulos=3):
     """
     Busca el artículo más relevante para una pregunta usando FAISS.
-    Retorna uno o varios artículos como contexto.
+    Retorna uno o varios artículos con sus títulos.
     """
     pregunta_embedding = EMBEDDING_MODEL.encode([pregunta])
     _, resultados = indice.search(np.array(pregunta_embedding, dtype="float32"), max_articulos)
     indices_relevantes = resultados[0]
 
     articulos_relevantes = []
+    titulos = []
     for idx in indices_relevantes:
         if 0 <= idx < len(fragmentos):
             articulos_relevantes.append(fragmentos[idx])
-    
-    return "\n\n".join(articulos_relevantes)
+            titulo = fragmentos[idx].split('\n')[0]  # Primera línea como título del artículo
+            titulos.append(titulo)
+
+    return "\n\n".join(articulos_relevantes), titulos
