@@ -1,159 +1,95 @@
-import logging
-from telegram import Update, ReplyKeyboardMarkup
-from telegram.ext import Application, CommandHandler, MessageHandler, filters, ContextTypes
-import sqlite3
-import spacy
-import nltk
-from sumy.parsers.plaintext import PlaintextParser
-from sumy.nlp.tokenizers import Tokenizer
-from sumy.summarizers.lsa import LsaSummarizer
-from transformers import pipeline
 import os
-from dotenv import load_dotenv  # Import load_dotenv to load environment variables from .env file
+import logging
+from telegram import Update
+from telegram.ext import Application, MessageHandler, filters, ContextTypes
+from transformers import pipeline, AutoModelForCausalLM, AutoTokenizer
+from base_datos import cargar_datos, buscar_fragmento
 
-# Descargar recursos NLTK
-nltk.download('punkt')
-nltk.download('punkt_tab')
+# Configuración del registro
+logging.basicConfig(level=logging.INFO)
 
-# Cargar modelo de spaCy
-nlp = spacy.load("es_core_news_md")
+# Cargar el modelo de generación de texto (GPT-Neo)
+tokenizer = AutoTokenizer.from_pretrained("EleutherAI/gpt-neo-1.3B")
+modelo_generador = AutoModelForCausalLM.from_pretrained("EleutherAI/gpt-neo-1.3B")
 
-# Variables globales
-normativa_seleccionada = None
-esperando_cambio_normativa = False
+generador = pipeline(
+    "text-generation", 
+    model=modelo_generador, 
+    tokenizer=tokenizer, 
+    truncation=True,  # Truncar entradas largas
+    pad_token_id=tokenizer.eos_token_id
+)
 
-# Lista de normativas disponibles
-normativas_disponibles = ["Reglamento General de Régimen Electoral", "Normativa Reguladora de la Evaluación y Calificación de las Asignaturas"]
-
-# Función de inicio para verificar el bot y pedir la normativa
-async def start(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
-    global normativa_seleccionada, esperando_cambio_normativa
-    normativa_seleccionada = None  # Reiniciar normativa seleccionada
-    esperando_cambio_normativa = False  # Reiniciar el estado de espera
-
-    # Crear teclado con las normativas disponibles
-    keyboard = [[normativa] for normativa in normativas_disponibles]
-    reply_markup = ReplyKeyboardMarkup(keyboard, one_time_keyboard=True, resize_keyboard=True)
-
-    await update.message.reply_text(
-        "¡Hola! Soy tu bot de normativas de la Universidad de Sevilla.\n"
-        "Por favor, selecciona la normativa que deseas consultar:",
-        reply_markup=reply_markup
-    )
-
-# Función para manejar la selección de normativa
-async def seleccionar_normativa(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
-    global normativa_seleccionada
-    seleccion = update.message.text.strip()
-
-    if seleccion in normativas_disponibles:
-        normativa_seleccionada = seleccion
-        await update.message.reply_text(f"Has seleccionado: {normativa_seleccionada}. Ahora puedes hacer tu pregunta.")
-    else:
-        await update.message.reply_text("La normativa que has especificado no es válida. Por favor, usa los botones para seleccionar.")
-
-# Función para manejar mensajes de texto (preguntas)
 async def handle_message(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
-    global normativa_seleccionada, esperando_cambio_normativa
+    """Maneja los mensajes del usuario y genera respuestas."""
+    pregunta_usuario = update.message.text
+    indice = context.bot_data['indice']
+    fragmentos = context.bot_data['fragmentos']
 
-    if not normativa_seleccionada:
-        await seleccionar_normativa(update, context)
-        return
+    # Buscar el artículo relevante
+    articulo_relevante = buscar_fragmento(pregunta_usuario, fragmentos, indice)
 
-    if esperando_cambio_normativa:
-        await manejar_respuesta_cambio(update, context)
-        return
+    # Registrar el flujo para depuración
+    logging.info(f"Pregunta del usuario: {pregunta_usuario}")
+    logging.info(f"Artículo relevante encontrado: {articulo_relevante}")
 
-    user_text = update.message.text
-    response = buscar_respuesta(user_text)  # Llama a la función de búsqueda
-    await update.message.reply_text(response, parse_mode='Markdown')
+    # Validar el artículo antes de pasarlo al modelo
+    if articulo_relevante:
+        try:
+            # Crear el texto de entrada para el generador
+            entrada = f"Pregunta: {pregunta_usuario}\nContexto: {articulo_relevante}\nRespuesta:"
+            
+            # Generar la respuesta usando GPT-Neo
+            respuesta_generada = generador(
+                entrada, 
+                max_new_tokens=200, 
+                temperature=0.7, 
+                num_return_sequences=1
+            )[0]["generated_text"]
 
-    # Preguntar si quiere cambiar la normativa
-    esperando_cambio_normativa = True
-    keyboard = [["Sí", "No"]]
-    reply_markup = ReplyKeyboardMarkup(keyboard, one_time_keyboard=True, resize_keyboard=True)
-    await update.message.reply_text(
-        "¿Quieres cambiar la normativa a consultar?",
-        reply_markup=reply_markup
-    )
+            # Extraer solo la parte relevante de la respuesta
+            respuesta = respuesta_generada.split("Respuesta:")[-1].strip()
 
-# Función para manejar la respuesta sobre el cambio de normativa
-async def manejar_respuesta_cambio(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
-    global esperando_cambio_normativa
-    respuesta = update.message.text.strip().lower()
-
-    if respuesta in ["sí", "si"]:
-        esperando_cambio_normativa = False
-        await start(update, context)
-    elif respuesta == "no":
-        esperando_cambio_normativa = False
-        await update.message.reply_text("Puedes seguir haciendo preguntas sobre la normativa actual.")
+            if len(respuesta.split()) < 5:
+                respuesta = "Lo siento, la información encontrada no es suficiente para responder claramente tu pregunta."
+        except Exception as e:
+            logging.error(f"Error al generar respuesta con el modelo GPT-Neo: {e}")
+            respuesta = "Lo siento, ocurrió un error al procesar tu pregunta."
     else:
-        await update.message.reply_text("Respuesta no válida. Por favor, usa los botones para responder con 'Sí' o 'No'.")
+        respuesta = "Lo siento, no encontré información relevante en la base de datos para tu pregunta."
 
-def conectar_bd():
-    return sqlite3.connect("normativas_us.db")
+    # Enviar la respuesta al usuario
+    await update.message.reply_text(respuesta)
 
-def extraer_palabras_clave(pregunta):
-    doc = nlp(pregunta)
-    palabras_clave = [token.lemma_ for token in doc if token.pos_ in ["NOUN", "PROPN", "VERB"]]
-    palabras_importantes = {"incidencia", "examen", "matrícula", "honor", "problema", "evaluación", "calificación"}
-    palabras_clave.extend([palabra for palabra in palabras_importantes if palabra in pregunta.lower()])
-    return palabras_clave
 
-def generar_resumen(contenido, num_sentencias=2):
-    summarizer = pipeline("summarization", model="facebook/bart-large-cnn")
-    resumen = summarizer(contenido, max_length=num_sentencias*30, min_length=num_sentencias*10, do_sample=False)
-    return resumen[0]['summary_text']
-
-def buscar_respuesta(pregunta):
-    global normativa_seleccionada
-    palabras_clave = extraer_palabras_clave(pregunta)
-    if not palabras_clave:
-        return "No entendí la pregunta. ¿Podrías formularla de otra manera?"
-
-    consulta_clave = "%" + "%".join(palabras_clave) + "%"
-    conn = None
-    try:
-        conn = conectar_bd()
-        cursor = conn.cursor()
-        cursor.execute("""
-            SELECT tema, contenido, articulo 
-            FROM normativas 
-            WHERE tema = ? AND (contenido LIKE ? OR articulo LIKE ?)
-            ORDER BY 
-                CASE 
-                    WHEN contenido LIKE ? THEN 1
-                    WHEN articulo LIKE ? THEN 2     
-                    ELSE 3 
-                END
-        """, (normativa_seleccionada, consulta_clave, consulta_clave, consulta_clave, consulta_clave))
-
-        resultado = cursor.fetchone()
-
-        if not resultado:
-            return "Lo siento, no encontré información relevante en las normativas para esa pregunta."
-
-        tema, contenido, articulo = resultado
-        resumen = generar_resumen(contenido)
-        return f"*Resumen:*\n{resumen}\n\n*Contenido Completo:*\nNormativa: {tema}\nFuente: {articulo}\nContenido:\n{contenido}\n\n"
-    except Exception as e:
-        logging.error(f"Error al buscar en la base de datos: {e}")
-        return f"Hubo un error al buscar en la base de datos: {e}"
-    finally:
-        if conn:
-            conn.close()
-
-# Configuración del bot
+# Función principal para configurar y ejecutar el bot
 def main():
-    load_dotenv()  # Load environment variables from .env file
-    token = os.getenv('BOT_TOKEN')  # Access the token from environment variables
-    if not token:
-        raise ValueError("No BOT_TOKEN found in environment variables")
-    
-    application = Application.builder().token(token).build()
-    application.add_handler(CommandHandler("start", start))
+    """Carga los datos y ejecuta el bot de Telegram."""
+    # Ruta del directorio donde se encuentran los PDFs
+    directorio_pdfs = "normativas_pdf/"  
+
+    # Cargar datos usando base_datos.py
+    try:
+        logging.info("Cargando los datos desde los PDFs...")
+        indice, fragmentos = cargar_datos(directorio_pdfs)
+        logging.info(f"Datos cargados correctamente. Fragmentos totales: {len(fragmentos)}")
+    except Exception as e:
+        logging.error(f"Error al cargar los datos: {e}")
+        return
+
+    # Configurar el bot
+    TELEGRAM_BOT_TOKEN = os.getenv('BOT_TOKEN')  # Cambiar a tu token de Telegram
+    if not TELEGRAM_BOT_TOKEN:
+        raise ValueError("No se encontró el token del bot en las variables de entorno.")
+
+    application = Application.builder().token(TELEGRAM_BOT_TOKEN).build()
+    application.bot_data['indice'] = indice
+    application.bot_data['fragmentos'] = fragmentos
+
+    # Agregar handler para mensajes
     application.add_handler(MessageHandler(filters.TEXT & ~filters.COMMAND, handle_message))
+
+    # Ejecutar el bot
     application.run_polling()
 
 if __name__ == '__main__':

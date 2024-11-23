@@ -1,121 +1,67 @@
-import fitz  # PyMuPDF
 import re
-import sqlite3
+import faiss
+from sentence_transformers import SentenceTransformer
+from PyPDF2 import PdfReader
+import os
+import numpy as np
+EMBEDDING_MODEL = SentenceTransformer('all-MiniLM-L6-v2')
 
-# Función para extraer capítulos, artículos y contenido del PDF
-def extraer_articulos_y_capitulos_pdf(ruta_pdf):
-    try:
-        with fitz.open(ruta_pdf) as pdf:
-            texto_completo = ""
-            for pagina in pdf:
-                texto_completo += pagina.get_text()
+def extraer_texto_pdf(archivo_pdf):
+    """Extrae el texto de un archivo PDF."""
+    lector = PdfReader(archivo_pdf)
+    texto = ""
+    for pagina in lector.pages:
+        texto += pagina.extract_text()
+    return texto
 
-        # Dividir el texto en capítulos y artículos
-        capitulos = re.split(r"(CAPÍTULO\s+[IVXLCDM]+\.?.*)", texto_completo)
-        articulos_procesados = []
-
-        for i in range(1, len(capitulos), 2):
-            capitulo = capitulos[i].strip()  # Nombre del capítulo
-            contenido_capitulo = capitulos[i + 1] if (i + 1) < len(capitulos) else ""
-
-            # Dividir el contenido del capítulo en artículos
-            articulos = re.split(r"(Artículo\s+\d+\.)", contenido_capitulo)
-            for j in range(1, len(articulos), 2):
-                articulo = articulos[j].strip()
-                contenido = articulos[j + 1].strip() if (j + 1) < len(articulos) else ""
-
-                if contenido:
-                    articulos_procesados.append({
-                        "capitulo": capitulo,
-                        "articulo": articulo,
-                        "contenido": contenido
-                    })
-        return articulos_procesados
-    except Exception as e:
-        print(f"Error al extraer artículos y capítulos: {e}")
-        return []
-
-# Función para guardar artículos y capítulos en la base de datos
-def guardar_articulos_en_bd(tema, ruta_pdf):
-    articulos = extraer_articulos_y_capitulos_pdf(ruta_pdf)
+def dividir_por_articulos(texto):
+    """Divide el texto en fragmentos basados en los artículos."""
+    articulos = re.split(r'(Artículo \d+)', texto)
+    fragmentos = []
     
-    try:
-        conn = sqlite3.connect("normativas_us.db")
-        cursor = conn.cursor()
+    # Combinar títulos de artículos con su contenido
+    for i in range(1, len(articulos), 2):
+        titulo = articulos[i].strip()
+        contenido = articulos[i + 1].strip() if i + 1 < len(articulos) else ""
+        fragmentos.append(f"{titulo}\n{contenido}")
+    
+    return fragmentos
 
-        # Crear la tabla con la columna 'capitulo' si no existe
-        cursor.execute('''
-            CREATE TABLE IF NOT EXISTS normativas (
-                id INTEGER PRIMARY KEY AUTOINCREMENT,
-                tema TEXT,
-                capitulo TEXT,
-                articulo TEXT,
-                contenido TEXT
-            )
-        ''')
+def crear_indice_documento(fragmentos):
+    """Crea un índice FAISS a partir de los fragmentos."""
+    embeddings = EMBEDDING_MODEL.encode(fragmentos)
+    dimension = embeddings.shape[1]
+    indice = faiss.IndexFlatL2(dimension)
+    indice.add(embeddings)
+    return indice, fragmentos
 
-        for articulo in articulos:
-            capitulo = articulo["capitulo"]
-            articulo_texto = articulo["articulo"]
-            contenido = articulo["contenido"]
+def cargar_datos(directorio_pdfs):
+    """Carga datos desde PDFs y los organiza por artículos."""
+    textos_combinados = []
+    for archivo in os.listdir(directorio_pdfs):
+        if archivo.endswith(".pdf"):
+            ruta = os.path.join(directorio_pdfs, archivo)
+            texto = extraer_texto_pdf(ruta)
+            textos_combinados.append(texto)
 
-            cursor.execute("INSERT INTO normativas (tema, capitulo, articulo, contenido) VALUES (?, ?, ?, ?)", 
-                           (tema, capitulo, articulo_texto, contenido))
-        
-        conn.commit()
-        print("Artículos y capítulos guardados correctamente en la base de datos.")
-    except Exception as e:
-        print(f"Error al guardar artículos en la base de datos: {e}")
-    finally:
-        conn.close()
+    texto_completo = "\n".join(textos_combinados)
+    fragmentos = dividir_por_articulos(texto_completo)
+    indice, fragmentos = crear_indice_documento(fragmentos)
 
-# Función para limpiar contenido en la base de datos
-def limpiar_y_actualizar_contenido():
-    try:
-        conn = sqlite3.connect("normativas_us.db")
-        cursor = conn.cursor()
+    return indice, fragmentos
 
-        # Seleccionar todos los registros de la tabla normativas
-        cursor.execute("SELECT id, contenido FROM normativas")
-        registros = cursor.fetchall()
+def buscar_fragmento(pregunta, fragmentos, indice, max_articulos=3):
+    """
+    Busca el artículo más relevante para una pregunta usando FAISS.
+    Retorna uno o varios artículos como contexto.
+    """
+    pregunta_embedding = EMBEDDING_MODEL.encode([pregunta])
+    _, resultados = indice.search(np.array(pregunta_embedding, dtype="float32"), max_articulos)
+    indices_relevantes = resultados[0]
 
-        for id_, contenido in registros:
-            # Eliminar cualquier secuencia de 2 o más saltos de línea
-            contenido_limpio = re.sub(r"(\n\s*){2,}", "", contenido)
-
-            # Eliminar el texto específico
-            contenido_limpio = contenido_limpio.replace(
-                "1 Artículo derogado por el Acuerdo 1.1 del Consejo de Gobierno en la sesión de 18 de marzo de 2010", ""
-            )
-            contenido_limpio = contenido_limpio.replace("Textos consolidados","")
-            contenido_limpio = contenido_limpio.replace("Este documento es de carácter informativo y no tiene valor jurídico.","")
-            # Actualizar el contenido en la base de datos
-            cursor.execute("UPDATE normativas SET contenido = ? WHERE id = ?", (contenido_limpio.strip(), id_))
-        
-        conn.commit()
-        print("Registros actualizados y limpiados con éxito.")
-    except Exception as e:
-        print(f"Error al actualizar registros: {e}")
-    finally:
-        conn.close()
-
-# Función para conectar a la base de datos
-def conectar_bd():
-    return sqlite3.connect("normativas_us.db")
-
-# Función para eliminar todos los registros de la base de datos
-def eliminar_todos_los_registros():
-    try:
-        conn = conectar_bd()
-        cursor = conn.cursor()
-
-        # Eliminar todos los registros de la tabla normativas
-        cursor.execute("DELETE FROM normativas")
-        
-        # Confirmar los cambios
-        conn.commit()
-        print("Todos los registros han sido eliminados con éxito.")
-    except Exception as e:
-        print(f"Error al eliminar los registros: {e}")
-    finally:
-        conn.close()
+    articulos_relevantes = []
+    for idx in indices_relevantes:
+        if 0 <= idx < len(fragmentos):
+            articulos_relevantes.append(fragmentos[idx])
+    
+    return "\n\n".join(articulos_relevantes)
