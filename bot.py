@@ -3,9 +3,31 @@ import logging
 from telegram import Update
 from telegram.ext import Application, CommandHandler, MessageHandler, filters, ContextTypes
 from base_datos import cargar_datos, buscar_fragmento
+from PyPDF2 import PdfReader
 
 # Configuración del registro
 logging.basicConfig(level=logging.INFO)
+
+def verificar_archivos(directorio):
+    """Verifica que los archivos en el directorio sean válidos y legibles."""
+    archivos_validos = []
+    try:
+        archivos = os.listdir(directorio)
+        logging.info(f"Archivos disponibles en el directorio: {archivos}")
+        for archivo in archivos:
+            ruta = os.path.join(directorio, archivo)
+            try:
+                # Verifica si el archivo es un PDF válido
+                reader = PdfReader(ruta)
+                logging.info(f"Archivo válido: {archivo}, páginas: {len(reader.pages)}")
+                archivos_validos.append(ruta)
+            except Exception as e:
+                logging.warning(f"Archivo inválido o corrupto: {archivo}. Error: {e}")
+    except FileNotFoundError:
+        logging.error(f"El directorio {directorio} no existe.")
+    except Exception as e:
+        logging.error(f"Error al verificar los archivos: {e}")
+    return archivos_validos
 
 async def handle_message(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
     """Maneja los mensajes del usuario y genera respuestas."""
@@ -50,8 +72,11 @@ def main():
     # Ruta del directorio donde se encuentran los PDFs
     directorio_pdfs = "./normativas_pdf/"
     
-    logging.info("Archivos disponibles en el directorio:")
-    logging.info(os.listdir(directorio_pdfs))
+    # Verificar archivos válidos
+    archivos_validos = verificar_archivos(directorio_pdfs)
+    if not archivos_validos:
+        logging.error("No se encontraron archivos PDF válidos en el directorio.")
+        return
 
     # Cargar datos usando base_datos.py
     try:
