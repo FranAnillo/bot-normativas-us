@@ -20,3 +20,7 @@ __pycache__/
 normativas_us.db 
 # Ignore virtual environment directory 
 env/
+# Elastic Beanstalk Files
+.elasticbeanstalk/*
+!.elasticbeanstalk/*.cfg.yml
+!.elasticbeanstalk/*.global.yml
