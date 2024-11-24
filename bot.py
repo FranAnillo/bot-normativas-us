@@ -48,7 +48,10 @@ async def start_command(update: Update, context: ContextTypes.DEFAULT_TYPE) -> N
 def main():
     """Carga los datos, configura el bot y establece el webhook."""
     # Ruta del directorio donde se encuentran los PDFs
-    directorio_pdfs = "normativas_pdf/"
+    directorio_pdfs = "./normativas_pdf/"
+    
+    logging.info("Archivos disponibles en el directorio:")
+    logging.info(os.listdir(directorio_pdfs))
 
     # Cargar datos usando base_datos.py
     try:
