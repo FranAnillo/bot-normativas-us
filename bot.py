@@ -1,33 +1,24 @@
 import os
 import logging
 from telegram import Update
-from telegram.ext import Application, CommandHandler, MessageHandler, filters, ContextTypes
+from telegram.ext import Application, MessageHandler, filters, ContextTypes
+from transformers import pipeline, AutoModelForCausalLM, AutoTokenizer
 from base_datos import cargar_datos, buscar_fragmento
-from PyPDF2 import PdfReader
 
 # Configuración del registro
 logging.basicConfig(level=logging.INFO)
 
-def verificar_archivos(directorio):
-    """Verifica que los archivos en el directorio sean válidos y legibles."""
-    archivos_validos = []
-    try:
-        archivos = os.listdir(directorio)
-        logging.info(f"Archivos disponibles en el directorio: {archivos}")
-        for archivo in archivos:
-            ruta = os.path.join(directorio, archivo)
-            try:
-                # Verifica si el archivo es un PDF válido
-                reader = PdfReader(ruta)
-                logging.info(f"Archivo válido: {archivo}, páginas: {len(reader.pages)}")
-                archivos_validos.append(ruta)
-            except Exception as e:
-                logging.warning(f"Archivo inválido o corrupto: {archivo}. Error: {e}")
-    except FileNotFoundError:
-        logging.error(f"El directorio {directorio} no existe.")
-    except Exception as e:
-        logging.error(f"Error al verificar los archivos: {e}")
-    return archivos_validos
+# # Cargar el modelo de generación de texto (GPT-Neo)
+# tokenizer = AutoTokenizer.from_pretrained("EleutherAI/gpt-neo-1.3B")
+# modelo_generador = AutoModelForCausalLM.from_pretrained("EleutherAI/gpt-neo-1.3B")
+
+# generador = pipeline(
+#     "text-generation", 
+#     model=modelo_generador, 
+#     tokenizer=tokenizer, 
+#     truncation=True,  # Truncar entradas largas
+#     pad_token_id=tokenizer.eos_token_id
+# )
 
 async def handle_message(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
     """Maneja los mensajes del usuario y genera respuestas."""
@@ -45,6 +36,18 @@ async def handle_message(update: Update, context: ContextTypes.DEFAULT_TYPE) -> 
     # Validar el artículo antes de pasarlo al modelo
     if articulo_relevante:
         try:
+            # Crear el texto de entrada para el generador
+            entrada = f"Pregunta: {pregunta_usuario}\nContexto: {articulo_relevante}\nRespuesta:"
+            
+            # # Generar la respuesta usando GPT-Neo
+            # respuesta_generada = generador(
+            #     entrada, 
+            #     max_new_tokens=200, 
+            #     temperature=0.7, 
+            #     num_return_sequences=1
+            # )[0]["generated_text"]
+
+            # # Extraer solo la parte relevante de la respuesta
             respuesta = articulo_relevante
 
             if len(respuesta.split()) < 5:
@@ -55,7 +58,7 @@ async def handle_message(update: Update, context: ContextTypes.DEFAULT_TYPE) -> 
             respuesta += f"\n\n---\nArtículos utilizados:\n" + "\n".join(titulos)
             respuesta += f"\nNormativa: {normativa}"
         except Exception as e:
-            logging.error(f"Error al procesar la pregunta: {e}")
+            logging.error(f"Error al generar respuesta con el modelo GPT-Neo: {e}")
             respuesta = "Lo siento, ocurrió un error al procesar tu pregunta."
     else:
         respuesta = "Lo siento, no encontré información relevante en la base de datos para tu pregunta."
@@ -63,20 +66,12 @@ async def handle_message(update: Update, context: ContextTypes.DEFAULT_TYPE) -> 
     # Enviar la respuesta al usuario
     await update.message.reply_text(respuesta)
 
-async def start_command(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
-    """Comando de inicio para probar el bot."""
-    await update.message.reply_text("¡Bot activo y listo para responder tus preguntas!")
 
+# Función principal para configurar y ejecutar el bot
 def main():
-    """Carga los datos, configura el bot y establece el webhook."""
+    """Carga los datos y ejecuta el bot de Telegram."""
     # Ruta del directorio donde se encuentran los PDFs
-    directorio_pdfs = "./normativas_pdf/"
-    
-    # Verificar archivos válidos
-    archivos_validos = verificar_archivos(directorio_pdfs)
-    if not archivos_validos:
-        logging.error("No se encontraron archivos PDF válidos en el directorio.")
-        return
+    directorio_pdfs = "normativas_pdf/"  
 
     # Cargar datos usando base_datos.py
     try:
@@ -89,27 +84,18 @@ def main():
 
     # Configurar el bot
     TELEGRAM_BOT_TOKEN = os.getenv('BOT_TOKEN')  # Cambiar a tu token de Telegram
-    WEBHOOK_URL = os.getenv('WEBHOOK_URL')       # URL pública de tu aplicación en Railway
-    PORT = int(os.getenv('PORT', 8443))          # Puerto configurado en Railway
-
-    if not TELEGRAM_BOT_TOKEN or not WEBHOOK_URL:
-        raise ValueError("BOT_TOKEN o WEBHOOK_URL no configurados en las variables de entorno.")
+    if not TELEGRAM_BOT_TOKEN:
+        raise ValueError("No se encontró el token del bot en las variables de entorno.")
 
     application = Application.builder().token(TELEGRAM_BOT_TOKEN).build()
     application.bot_data['indice'] = indice
     application.bot_data['fragmentos'] = fragmentos
 
-    # Handlers de comandos y mensajes
-    application.add_handler(CommandHandler("start", start_command))
+    # Agregar handler para mensajes
     application.add_handler(MessageHandler(filters.TEXT & ~filters.COMMAND, handle_message))
 
-    # Configurar y ejecutar el webhook
-    application.run_webhook(
-        listen="0.0.0.0",
-        port=PORT,
-        url_path=f"{TELEGRAM_BOT_TOKEN}",
-        webhook_url=f"{WEBHOOK_URL}/{TELEGRAM_BOT_TOKEN}",
-    )
+    # Ejecutar el bot
+    application.run_polling()
 
-if __name__ == "__main__":
+if __name__ == '__main__':
     main()
