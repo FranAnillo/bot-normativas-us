@@ -50,7 +50,7 @@ def cargar_datos(directorio_pdfs):
 
     return indice, fragmentos
 
-def buscar_fragmento(pregunta, fragmentos, indice, max_articulos=3):
+def buscar_fragmento(pregunta, fragmentos, indice, max_articulos=10):
     """
     Busca el artículo más relevante para una pregunta usando FAISS.
     Retorna uno o varios artículos con sus títulos.

@@ -37,17 +37,6 @@ async def handle_message(update: Update, context: ContextTypes.DEFAULT_TYPE) -> 
     if articulo_relevante:
         try:
             # Crear el texto de entrada para el generador
-            entrada = f"Pregunta: {pregunta_usuario}\nContexto: {articulo_relevante}\nRespuesta:"
-            
-            # # Generar la respuesta usando GPT-Neo
-            # respuesta_generada = generador(
-            #     entrada, 
-            #     max_new_tokens=200, 
-            #     temperature=0.7, 
-            #     num_return_sequences=1
-            # )[0]["generated_text"]
-
-            # # Extraer solo la parte relevante de la respuesta
             respuesta = articulo_relevante
 
             if len(respuesta.split()) < 5:
@@ -63,8 +52,11 @@ async def handle_message(update: Update, context: ContextTypes.DEFAULT_TYPE) -> 
     else:
         respuesta = "Lo siento, no encontré información relevante en la base de datos para tu pregunta."
 
-    # Enviar la respuesta al usuario
-    await update.message.reply_text(respuesta)
+    # Dividir la respuesta si es demasiado larga
+    limite_telegram = 4096
+    for i in range(0, len(respuesta), limite_telegram):
+        await update.message.reply_text(respuesta[i:i+limite_telegram])
+
 
 
 # Función principal para configurar y ejecutar el bot
