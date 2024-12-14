@@ -35,20 +35,25 @@ def crear_indice_documento(fragmentos):
     indice.add(embeddings)
     return indice, fragmentos
 
-def cargar_datos(directorio_pdfs):
-    """Carga datos desde PDFs y los organiza por artículos."""
-    textos_combinados = []
-    for archivo in os.listdir(directorio_pdfs):
-        if archivo.endswith(".pdf"):
-            ruta = os.path.join(directorio_pdfs, archivo)
-            texto = extraer_texto_pdf(ruta)
-            textos_combinados.append(texto)
+def cargar_datos(archivo_pdf):
+    """Carga datos desde un único archivo PDF y los organiza por artículos."""
+    if not archivo_pdf.endswith(".pdf"):
+        raise ValueError("El archivo proporcionado no es un PDF.")
 
-    texto_completo = "\n".join(textos_combinados)
-    fragmentos = dividir_por_articulos(texto_completo)
+    if not os.path.exists(archivo_pdf):
+        raise FileNotFoundError(f"El archivo '{archivo_pdf}' no existe.")
+
+    # Extraer texto del archivo PDF
+    texto = extraer_texto_pdf(archivo_pdf)
+
+    # Dividir el texto en fragmentos por artículos
+    fragmentos = dividir_por_articulos(texto)
+
+    # Crear índice FAISS o equivalente
     indice, fragmentos = crear_indice_documento(fragmentos)
 
     return indice, fragmentos
+
 
 def buscar_fragmento(pregunta, fragmentos, indice, max_articulos=10):
     """

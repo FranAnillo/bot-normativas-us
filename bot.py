@@ -1,33 +1,67 @@
 import os
 import logging
 from telegram import Update
-from telegram.ext import Application, MessageHandler, filters, ContextTypes
+from telegram.ext import Application, CommandHandler, MessageHandler, filters, ContextTypes
 from transformers import pipeline, AutoModelForCausalLM, AutoTokenizer
 from base_datos import cargar_datos, buscar_fragmento
 
 # Configuración del registro
 logging.basicConfig(level=logging.INFO)
 
-# # Cargar el modelo de generación de texto (GPT-Neo)
-# tokenizer = AutoTokenizer.from_pretrained("EleutherAI/gpt-neo-1.3B")
-# modelo_generador = AutoModelForCausalLM.from_pretrained("EleutherAI/gpt-neo-1.3B")
+async def seleccionar_normativa(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
+    """Permite al usuario seleccionar una normativa disponible."""
+    directorio_pdfs = "normativas_pdf/"
+    normativas = [archivo for archivo in os.listdir(directorio_pdfs) if archivo.endswith(".pdf")]
+    opciones = "\n".join(f"- {normativa}" for normativa in normativas)
 
-# generador = pipeline(
-#     "text-generation", 
-#     model=modelo_generador, 
-#     tokenizer=tokenizer, 
-#     truncation=True,  # Truncar entradas largas
-#     pad_token_id=tokenizer.eos_token_id
-# )
+    await update.message.reply_text(
+        f"Selecciona una normativa usando el comando:\n/normativa [nombre]\n\nNormativas disponibles:\n{opciones}"
+    )
+
+async def configurar_normativa(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
+    """Configura la normativa seleccionada por el usuario."""
+    directorio_pdfs = "normativas_pdf/"
+    normativa = "".join(context.args).strip()
+    print ("ES ESTA:"+normativa)
+    if not normativa:
+        await update.message.reply_text("Por favor, especifica el nombre de la normativa. Usa /normativas para ver las disponibles.")
+        return
+
+    ruta_normativa = os.path.join(directorio_pdfs, normativa)
+    if not os.path.exists(ruta_normativa):
+        await update.message.reply_text(f"La normativa '{normativa}' no se encuentra. Usa /normativas para ver las disponibles.")
+        return
+
+    try:
+        print(ruta_normativa)
+        indice, fragmentos = cargar_datos(ruta_normativa)
+        context.user_data["normativa"] = normativa
+        context.user_data["indice"] = indice
+        context.user_data["fragmentos"] = fragmentos
+
+        await update.message.reply_text(f"Normativa '{normativa}' configurada correctamente.")
+    except Exception as e:
+        logging.error(f"Error al cargar la normativa: {e}")
+        await update.message.reply_text("Ocurrió un error al cargar la normativa. Por favor, inténtalo nuevamente.")
 
 async def handle_message(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
     """Maneja los mensajes del usuario y genera respuestas."""
     pregunta_usuario = update.message.text
-    indice = context.bot_data['indice']
-    fragmentos = context.bot_data['fragmentos']
+    normativa = context.user_data.get("normativa")
+    indice = context.user_data.get("indice")
+    fragmentos = context.user_data.get("fragmentos")
+
+    if not normativa or not indice or not fragmentos:
+        await update.message.reply_text("Por favor, selecciona una normativa primero usando /normativa [nombre].")
+        return
 
     # Buscar el artículo relevante
     articulo_relevante, titulos = buscar_fragmento(pregunta_usuario, fragmentos, indice)
+
+    # Filtrar fragmentos vacíos
+    articulo_relevante = "\n\n".join(
+        [articulo for articulo in articulo_relevante.split("\n\n") if len(articulo.split()) > 5]
+    )
 
     # Registrar el flujo para depuración
     logging.info(f"Pregunta del usuario: {pregunta_usuario}")
@@ -36,18 +70,12 @@ async def handle_message(update: Update, context: ContextTypes.DEFAULT_TYPE) -> 
     # Validar el artículo antes de pasarlo al modelo
     if articulo_relevante:
         try:
-            # Crear el texto de entrada para el generador
+            # Crear la respuesta final
             respuesta = articulo_relevante
-
-            if len(respuesta.split()) < 5:
-                respuesta = "Lo siento, la información encontrada no es suficiente para responder claramente tu pregunta."
-
-            # Agregar los artículos utilizados y normativa en la respuesta final
-            normativa = "Normativa General de la Universidad"  # Cambiar según corresponda
             respuesta += f"\n\n---\nArtículos utilizados:\n" + "\n".join(titulos)
-            respuesta += f"\nNormativa: {normativa}"
+            respuesta += f"\n\n---\nNormativa: {normativa}"
         except Exception as e:
-            logging.error(f"Error al generar respuesta con el modelo GPT-Neo: {e}")
+            logging.error(f"Error al generar respuesta: {e}")
             respuesta = "Lo siento, ocurrió un error al procesar tu pregunta."
     else:
         respuesta = "Lo siento, no encontré información relevante en la base de datos para tu pregunta."
@@ -57,33 +85,20 @@ async def handle_message(update: Update, context: ContextTypes.DEFAULT_TYPE) -> 
     for i in range(0, len(respuesta), limite_telegram):
         await update.message.reply_text(respuesta[i:i+limite_telegram])
 
-
-
 # Función principal para configurar y ejecutar el bot
 def main():
     """Carga los datos y ejecuta el bot de Telegram."""
-    # Ruta del directorio donde se encuentran los PDFs
-    directorio_pdfs = "normativas_pdf/"  
-
-    # Cargar datos usando base_datos.py
-    try:
-        logging.info("Cargando los datos desde los PDFs...")
-        indice, fragmentos = cargar_datos(directorio_pdfs)
-        logging.info(f"Datos cargados correctamente. Fragmentos totales: {len(fragmentos)}")
-    except Exception as e:
-        logging.error(f"Error al cargar los datos: {e}")
-        return
-
-    # Configurar el bot
     TELEGRAM_BOT_TOKEN = os.getenv('BOT_TOKEN')  # Cambiar a tu token de Telegram
     if not TELEGRAM_BOT_TOKEN:
         raise ValueError("No se encontró el token del bot en las variables de entorno.")
 
     application = Application.builder().token(TELEGRAM_BOT_TOKEN).build()
-    application.bot_data['indice'] = indice
-    application.bot_data['fragmentos'] = fragmentos
 
-    # Agregar handler para mensajes
+    # Comandos para configuración
+    application.add_handler(CommandHandler("normativas", seleccionar_normativa))
+    application.add_handler(CommandHandler("normativa", configurar_normativa))
+
+    # Manejo de mensajes
     application.add_handler(MessageHandler(filters.TEXT & ~filters.COMMAND, handle_message))
 
     # Ejecutar el bot
