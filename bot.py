@@ -88,7 +88,7 @@ async def handle_message(update: Update, context: ContextTypes.DEFAULT_TYPE) -> 
 # Función principal para configurar y ejecutar el bot
 def main():
     """Carga los datos y ejecuta el bot de Telegram."""
-    TELEGRAM_BOT_TOKEN = os.getenv('BOT_TOKEN')  # Cambiar a tu token de Telegram
+    TELEGRAM_BOT_TOKEN = os.getenv('7571661449:AAHzPEfjDH-iKTif7diUe2_oJspp2li29vk')  # Cambiar a tu token de Telegram
     if not TELEGRAM_BOT_TOKEN:
         raise ValueError("No se encontró el token del bot en las variables de entorno.")
 
