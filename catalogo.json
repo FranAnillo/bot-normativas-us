@@ -1,0 +1,213 @@
+{
+  "revision": "2026-12-28",
+  "curso": "2026/27",
+  "revisar": "2027-07-01",
+  "fuentes": {
+    "mat": {
+      "titulo": "Matrícula de Grado y Máster · BOUS 19/2026",
+      "url": "https://www.us.es/bous-numeros/numero-19-30-de-junio-2026/resolucion-de-la-rectora-de-29-de-junio-de-2026-reguladora"
+    },
+    "comp": {
+      "titulo": "Compensación curricular · Acuerdo 5.1/CG 23-6-26",
+      "url": "https://cat.us.es/sites/default/files/CAT/NORMATIVA%20MATRICULA/procedimiento-de-revision-extraordinaria.pdf"
+    },
+    "eva": {
+      "titulo": "Evaluación y calificación · BOUS 4/2025",
+      "url": "https://www.us.es/sites/default/files/secretaria-general/bous/files/2025_04_02RSGNormativaConsolidadaEvaluacionAsignaturas2025.03.18_firmado.pdf"
+    },
+    "est": {
+      "titulo": "Estatutos · Decreto 98/2025",
+      "url": "https://www.juntadeandalucia.es/boja/2025/508/BOJA25-508-00085-6229-01_00319829.pdf"
+    },
+    "doc": {
+      "titulo": "Actividades docentes · RGAD consolidado",
+      "url": "https://www.us.es/sites/default/files/2019-05/RGAD_consolidado.pdf"
+    },
+    "tfg": {
+      "titulo": "Trabajos fin de estudios · BOUS 5/2017",
+      "url": "https://www.us.es/sites/default/files/secretaria-general/normativa/files/bous-2017-09-27-Acuerdo4.1-CG-20-7-17.pdf"
+    },
+    "ets": {
+      "titulo": "ETSII · Adjudicación de oficio · 23/11/2026",
+      "url": "https://www.informatica.us.es/docs/orgdocente/calendario-adjudicaciones-TFE.pdf"
+    },
+    "conv": {
+      "titulo": "Convivencia · BOUS 10/2022",
+      "url": "https://www.us.es/sites/default/files/secretaria-general/normativa/files/bous-2022-11-16-Acuerdo2.4-CU-11-11-22-NormasConvivencia.pdf"
+    },
+    "dis": {
+      "titulo": "Régimen disciplinario · BOUS 10/2022",
+      "url": "https://www.us.es/sites/default/files/secretaria-general/normativa/files/bous-2022-11-16-Acuerdo2.4-CU-11-11-22-RegDisciplinarioEstudiantes.pdf"
+    }
+  },
+  "fichas": [
+    {
+      "fuente": "comp",
+      "articulo": "Arts. 2, 6 y 7",
+      "tema": "Requisitos de compensación",
+      "claves": "compensación compensatoria compensar última asignatura",
+      "resumen": "Para grado o doble grado de centro propio, comprueba matrícula actual, materias pendientes y exclusiones del art. 6. Se exigen al menos cuatro convocatorias con presentación y un 3/10 o más en dos de ellas, un 50 % cursado en la US según el cómputo del art. 7, las actividades obligatorias superadas y ninguna compensación previa en ese título. Tres presentaciones no bastan. Hay una excepción para matrícula ordenada. Se excluyen máster y doctorado."
+    },
+    {
+      "fuente": "comp",
+      "articulo": "Art. 8",
+      "tema": "Plazo de compensación",
+      "claves": "compensación plazo compensatoria plazo compensar cuándo solicitud compensatoria solicitar compensación",
+      "resumen": "Dirige la solicitud al centro en los siete días hábiles siguientes al cierre de actas de la convocatoria oficial. Comprueba el calendario de la US y el canal de registro de tu centro. La publicación de la nota no inicia este plazo."
+    },
+    {
+      "fuente": "comp",
+      "articulo": "Arts. 2 y 6",
+      "tema": "Asignaturas excluidas de compensación",
+      "claves": "compensación tfg compensatoria prácticas compensar optativa compensar máster compensar tfg",
+      "resumen": "Se excluyen TFG, prácticum, prácticas externas curriculares, materias imprescindibles para la habilitación profesional y las que acreditan la competencia lingüística exigida. Las optativas solo se admiten en los supuestos excepcionales del art. 6. No se aplica a máster."
+    },
+    {
+      "fuente": "mat",
+      "articulo": "Art. 20.2–5",
+      "tema": "Permanencia y convocatorias",
+      "claves": "permanencia convocatorias no presentado presento agotar suspensos seis",
+      "resumen": "El límite general es de seis por asignatura. Un «No presentado» en acta no consume convocatoria. Con 30 créditos pendientes o menos no se aplica ese máximo a efectos de permanencia, con salvedades por extinción del plan y dobles títulos internacionales."
+    },
+    {
+      "fuente": "mat",
+      "articulo": "Art. 20.4–5",
+      "tema": "Convocatorias de gracia",
+      "claves": "gracia séptima octava novena",
+      "resumen": "Superado el primer año de permanencia, con más de 30 créditos pendientes y seis convocatorias agotadas, la primera de gracia se concede de oficio. Las siguientes requieren petición excepcional a la Rectora. Consulta los porcentajes y el margen del apartado 4."
+    },
+    {
+      "fuente": "mat",
+      "articulo": "Art. 20.1",
+      "tema": "Permanencia en primer curso",
+      "claves": "primer curso primero nuevo ingreso permanencia primero ninguna apruebo",
+      "resumen": "Para continuar en la misma titulación hay que superar al menos una asignatura reglada. Una reconocida cuenta. Si hubo circunstancias excepcionales acreditables, puedes pedir autorización a la Junta de Centro."
+    },
+    {
+      "fuente": "mat",
+      "articulo": "Arts. 18–19",
+      "tema": "Convocatorias por curso",
+      "claves": "tercera octubre primera matrícula segunda matrícula cuantas convocatorias curso",
+      "resumen": "En primera matrícula puedes ir a las dos convocatorias posteriores al periodo lectivo. Desde la segunda hay tres ordinarias, incluida la de octubre. Comprueba el calendario y las particularidades del trabajo fin de estudios."
+    },
+    {
+      "fuente": "mat",
+      "articulo": "Art. 18.4",
+      "tema": "Convocatoria extraordinaria",
+      "claves": "extraordinaria menos diez",
+      "resumen": "Si queda menos del 10 % de créditos, excluidos trabajo final y prácticas externas, puedes elegir una de las convocatorias como extraordinaria. Suspenderla no cuenta para permanencia."
+    },
+    {
+      "fuente": "mat",
+      "articulo": "Art. 4",
+      "tema": "Límites de matrícula",
+      "claves": "mínimo máximo créditos matrícula parcial ects matricularme",
+      "resumen": "Regla general de 30 a 90 ECTS. El mínimo tiene excepciones, por ejemplo si solo faltan menos créditos para acabar. El máximo excluye prácticas externas y TFG/TFM. Revisa las reglas de dobles titulaciones."
+    },
+    {
+      "fuente": "mat",
+      "articulo": "Arts. 7–8 y anexo I",
+      "tema": "Ampliación de matrícula",
+      "claves": "ampliación ampliar modificar modificación matrícula ampliar matricula",
+      "resumen": "Si formalizaste matrícula ordinaria puedes solicitar ampliar con anuales y asignaturas del segundo cuatrimestre, sujeto a límites y disponibilidad docente. Consulta las fechas en el anexo I y las condiciones de modificación en el art. 7."
+    },
+    {
+      "fuente": "mat",
+      "articulo": "Arts. 10–12 y 29",
+      "tema": "Anulación de matrícula",
+      "claves": "anular anulación cancelar devolución matrícula baja",
+      "resumen": "La anulación extingue el derecho a evaluación. La devolución del importe depende del supuesto y del plazo. Comprueba los artículos 11 y 29 antes de solicitarla."
+    },
+    {
+      "fuente": "mat",
+      "articulo": "Anexo I, apdo. 6",
+      "tema": "Reconocimiento de créditos",
+      "claves": "reconocimiento reconocer convalidar representación créditos prácticas extracurriculares",
+      "resumen": "Puedes solicitar durante el curso el reconocimiento por representación estudiantil, actividades culturales o deportivas, experiencia profesional o prácticas extracurriculares, entre otros supuestos. Para estudios previos comprueba los plazos del anexo."
+    },
+    {
+      "fuente": "eva",
+      "articulo": "Art. 26",
+      "tema": "Revisión de notas provisionales",
+      "claves": "revisión revisar nota provisional examen ver examen",
+      "resumen": "Puedes ver la documentación y pedir al profesorado que justifique tu nota en tu presencia sin solicitud previa. Deben ofrecer al menos dos días lectivos entre los seis posteriores a la publicación y anunciar lugar y horario con las notas."
+    },
+    {
+      "fuente": "eva",
+      "articulo": "Arts. 33–36",
+      "tema": "Recurso contra una nota definitiva",
+      "claves": "recurso apelación reclamar reclamación recurrir definitiva nota definitiva",
+      "resumen": "Presenta el escrito de apelación en Secretaría del centro en un máximo de siete días hábiles desde la publicación de las calificaciones definitivas. Contra la decisión del tribunal cabe alzada. Para TFG o TFM comprueba su normativa específica."
+    },
+    {
+      "fuente": "eva",
+      "articulo": "Art. 25",
+      "tema": "Publicación de notas",
+      "claves": "publicar tardan publicar notas calificaciones plazo notas salen corregir",
+      "resumen": "Para exámenes parciales y finales, el máximo general es de veinte días hábiles desde el examen. Las provisionales deben publicarse con al menos seis días hábiles de antelación a la entrega de actas."
+    },
+    {
+      "fuente": "eva",
+      "articulo": "Art. 17.1.b y 17.2",
+      "tema": "Coincidencia de exámenes finales",
+      "claves": "coinciden solapan coincidencia mismo día dos exámenes finales",
+      "resumen": "Si dos finales de asignaturas distintas caen en la misma fecha, solicita cambiar uno por una sola vez. Dirígete a coordinación a través de Secretaría con al menos dos meses de antelación. Si son de cursos distintos, pide el cambio del curso superior."
+    },
+    {
+      "fuente": "eva",
+      "articulo": "Art. 17",
+      "tema": "Cambio excepcional de fecha",
+      "claves": "cambio fecha cambiar examen hospital ingreso fallecimiento representante deportivo trabajo laboral",
+      "resumen": "Comprueba si tu situación encaja en el art. 17. Para coincidencia de finales o deporte de alto nivel o rendimiento hay un trámite anticipado específico. En los demás supuestos contacta con coordinación cuanto antes y aporta la justificación pertinente."
+    },
+    {
+      "fuente": "est",
+      "articulo": "Art. 32.1.h",
+      "tema": "Calendario de exámenes y Delegación",
+      "claves": "delegación calendario junta escuela junta centro aprobar calendario",
+      "resumen": "La Junta de Facultad o Escuela aprueba el calendario de exámenes de cada curso previo acuerdo del Decanato o Dirección con la Delegación de Estudiantes del centro."
+    },
+    {
+      "fuente": "doc",
+      "articulo": "Art. 41",
+      "tema": "Proyecto docente",
+      "claves": "proyecto docente criterios ponderaciones porcentajes evaluación",
+      "resumen": "Consulta el proyecto de tu grupo para comprobar contenidos, profesorado, bibliografía, sistema de evaluación y puntuaciones. Si detectas diferencias, señala el apartado concreto al plantearlas a coordinación."
+    },
+    {
+      "fuente": "tfg",
+      "articulo": "Arts. 3 y 12",
+      "tema": "Matrícula de TFG",
+      "claves": "matricular tfg matrícula tfg créditos tfg",
+      "resumen": "Para matricular el TFG se exige con carácter general haber superado el 70 % de los créditos, descontando el propio TFG y las prácticas externas obligatorias del cálculo. Comprueba la regulación de tu centro y plan."
+    },
+    {
+      "fuente": "tfg",
+      "articulo": "Arts. 8–12",
+      "tema": "Depósito y evaluación del TFE",
+      "claves": "tfg tfm tfe depósito defensa tutor apelación tfg apelación tfm",
+      "resumen": "El depósito exige declarar la originalidad del trabajo. Consulta en tu centro el formato y calendario de defensa. La nota definitiva se puede recurrir ante el tribunal de apelación del TFE."
+    },
+    {
+      "fuente": "ets",
+      "articulo": "Pág. 1 · periodo ordinario",
+      "tema": "Adjudicación de oficio en la ETSII",
+      "claves": "adjudicación oficio etsii tutor etsii tfe etsii",
+      "resumen": "En el periodo ordinario de 2026/27 la ETSII prevé publicar la adjudicación de oficio el 20 de enero de 2027. El cambio se solicita del 20 al 27 de enero con acuerdo previo de otro tutor. La ampliación de matrícula tiene calendario propio."
+    },
+    {
+      "fuente": "conv",
+      "articulo": "Arts. 39–40",
+      "tema": "Mediación universitaria",
+      "claves": "mediación convivencia conflictos",
+      "resumen": "La mediación general es voluntaria y facilita un acuerdo con ayuda de una persona mediadora. El art. 39 excluye faltas disciplinarias y posibles delitos. El art. 40 trata la vía específica en procedimientos disciplinarios."
+    },
+    {
+      "fuente": "dis",
+      "articulo": "Art. 6.2.g, 6.3 y 6.5",
+      "tema": "Plagio y fraude académico",
+      "claves": "plagio plagiar fraude copiar sanción disciplinario",
+      "resumen": "El reglamento clasifica como muy grave el plagio total o parcial de una obra o el fraude académico en TFG, TFM o tesis doctoral. Para otros supuestos revisa la definición y clasificación del artículo 6."
+    }
+  ]
+}
