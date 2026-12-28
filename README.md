@@ -66,3 +66,19 @@ Pregunta directamente o usa /normativas y /normativa eva para filtrar. /normativ
 La versión anterior usaba MiniLM y FAISS por PDF y por usuario, sin umbral de relevancia. Devolvía hasta diez artículos concatenados. El código importaba Transformers sin generar una síntesis. La instalación además incluía paquetes CUDA y dos paquetes de Telegram.
 
 Para esta escala se priorizan respuestas revisables, referencias y funcionamiento en CPU. Python, python-telegram-bot, pypdf y JSON bastan para un piloto. La búsqueda por palabras no interpreta todos los sinónimos ni determina si se cumplen requisitos personales. Antes de ampliar el servicio, evaluar con preguntas anonimizadas de Delegación la fuente correcta en primer lugar, las abstenciones y los errores de plazo. La ruta opcional híbrida requiere instalar sentence-transformers con soporte para local_files_only y definir MODELO_LOCAL_US con la ruta absoluta de un modelo multilingüe de confianza ya instalado. Se combinan BM25 (65 %) y similitud de embeddings (35 %) en los doce mejores pasajes. No descarga modelos ni genera interpretaciones legales. Prueba la calidad del modelo antes de activarlo. El detector de boletines compara números durante la ejecución manual y no interpreta automáticamente derogaciones.
+
+## Servicio independiente en Ubuntu con Ollama
+
+Requiere systemd, sudo y Python 3.10 o posterior. El instalador comprueba Ollama en 127.0.0.1:11434 y selecciona por orden qwen2.5:1.5b, qwen3:4b o llama3.1:8b entre modelos locales. Para elegir otro modelo de chat instalado, antepón US_OLLAMA_MODEL con su etiqueta completa. No se modifican Ollama ni DeleBot.
+
+Desde la raíz del proyecto, como usuario habitual:
+
+```bash
+python3 ollama_us.py --probar
+bash instalar_servidor.sh
+systemctl is-active normativas-us
+```
+
+El instalador solicita el token exclusivo sin eco y valida la identidad y ausencia de webhook. No reutilices el token de otro proceso de polling. Para rotarlo ejecuta `bash instalar_servidor.sh --nuevo-token`. systemd carga el secreto desde /etc/normativas-us/telegram. Se crea una versión aislada en /opt/normativas-us y se activa el servicio al arrancar. Para detenerlo usa `sudo systemctl disable --now normativas-us`.
+
+Prueba en Telegram `/ia ¿Cómo reviso mi nota?`. Solo /ia usa Ollama para seleccionar una ficha. El modelo devuelve un identificador y el bot muestra el resumen y el enlace del catálogo. La selección puede ser incorrecta. Las preguntas normales siguen usando palabras clave. El índice opcional de /texto se prepara por separado con el panel. Si se ha revisado, instálalo en la versión activa con `sudo install -m 644 textos.local.json /opt/normativas-us/current/textos.local.json` después de cada despliegue. El servicio nativo comparte el localhost del servidor. El contenedor Docker aislado no comparte ese localhost.
