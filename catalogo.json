@@ -38,6 +38,10 @@
     "dis": {
       "titulo": "Régimen disciplinario · BOUS 10/2022",
       "url": "https://www.us.es/sites/default/files/secretaria-general/normativa/files/bous-2022-11-16-Acuerdo2.4-CU-11-11-22-RegDisciplinarioEstudiantes.pdf"
+    },
+    "nombre": {
+      "titulo": "Nombre de uso común · BOUS 31/2026",
+      "url": "https://www.us.es/sites/default/files/secretaria-general/bous/files/2026_31_01Acuerdo5.1CG2026.11.09_firmado.pdf"
     }
   },
   "fichas": [
@@ -208,6 +212,20 @@
       "tema": "Plagio y fraude académico",
       "claves": "plagio plagiar fraude copiar sanción disciplinario",
       "resumen": "El reglamento clasifica como muy grave el plagio total o parcial de una obra o el fraude académico en TFG, TFM o tesis doctoral. Para otros supuestos revisa la definición y clasificación del artículo 6."
+    },
+    {
+      "fuente": "nombre",
+      "articulo": "Arts. 5, 7, 9 y 14",
+      "tema": "Nombre sentido en la US",
+      "claves": "nombre sentido identidad género nombre legal nombre común",
+      "resumen": "Puedes solicitar electrónicamente al Vicerrectorado competente en igualdad que se use tu nombre sentido en los ámbitos internos previstos. No cambia tus datos legales. La US dispone de un mes desde el registro para resolver y notificar. El acceso al expediente es restringido. No compartas datos personales aquí."
+    },
+    {
+      "fuente": "eva",
+      "articulo": "Art. 23.2",
+      "tema": "Matrícula de honor",
+      "claves": "honor sobresaliente",
+      "resumen": "El profesorado puede conceder la mención a quienes tengan sobresaliente. El límite es el 5 % del alumnado incluido en la misma acta oficial. Si hay menos de 20 personas, se puede conceder una. No es automática."
     }
   ]
 }

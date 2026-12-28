@@ -45,7 +45,7 @@ def extraer(codigo, datos):
     return paginas
 
 
-def actualizar(aceptar=False):
+def actualizar(panel=False):
     anterior = json.loads(INDICE.read_text(encoding="utf8")) if INDICE.exists() else {}
     nuevo = {"revision": DATOS["revision"], "paginas": {}, "huellas": {}}
     cambios = []
@@ -61,14 +61,16 @@ def actualizar(aceptar=False):
         if anterior.get("huellas", {}).get(codigo) != huella:
             cambios.append(codigo)
         print(codigo, len(paginas), huella)
-    if cambios and not aceptar:
-        raise SystemExit("Revisa las fuentes antes de instalar con --aceptar: " + ", ".join(cambios))
-    temporal = INDICE.with_suffix(".json.tmp")
-    temporal.write_text(json.dumps(nuevo, ensure_ascii=False), encoding="utf8")
-    temporal.replace(INDICE)
+    if panel:
+        from revision import generar
+        generar(nuevo)
+        return
+    if cambios:
+        raise SystemExit("Cambios pendientes. Ejecuta con --panel: " + ", ".join(cambios))
+    print("Sin cambios de texto en las URL revisadas.")
 
 
 if __name__ == "__main__":
     cli = argparse.ArgumentParser(description=__doc__)
-    cli.add_argument("--aceptar", action="store_true")
-    actualizar(cli.parse_args().aceptar)
+    cli.add_argument("--panel", action="store_true")
+    actualizar(cli.parse_args().panel)

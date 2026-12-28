@@ -1,6 +1,6 @@
 # Bot de orientación normativa · Universidad de Sevilla
 
-Proyecto independiente para estudiantes y delegaciones. Curso 2026/27. Revisión documental del 28 de diciembre de 2026. Las 24 fichas son resúmenes orientativos. No resuelven expedientes individuales ni cubren todas las disposiciones de la US.
+Proyecto independiente para estudiantes y delegaciones. Curso 2026/27. Revisión documental del 28 de diciembre de 2026. Las 26 fichas son resúmenes orientativos. No resuelven expedientes individuales ni cubren todas las disposiciones de la US.
 
 ## Probar en local
 
@@ -43,16 +43,26 @@ Pregunta directamente o usa /normativas y /normativa eva para filtrar. /normativ
 - `conv` [Convivencia · BOUS 10/2022](https://www.us.es/sites/default/files/secretaria-general/normativa/files/bous-2022-11-16-Acuerdo2.4-CU-11-11-22-NormasConvivencia.pdf)
 - `dis` [Régimen disciplinario · BOUS 10/2022](https://www.us.es/sites/default/files/secretaria-general/normativa/files/bous-2022-11-16-Acuerdo2.4-CU-11-11-22-RegDisciplinarioEstudiantes.pdf)
 
+- `nombre` [Nombre de uso común · BOUS 31/2026](https://www.us.es/sites/default/files/secretaria-general/bous/files/2026_31_01Acuerdo5.1CG2026.11.09_firmado.pdf)
+
+## Versión 2 · Consultas compartidas con DeleBot
+
+- `/norma eva ¿Cómo reviso mi nota?` aplica el filtro solo a esa pregunta. Sin código busca en todo el catálogo.
+- `/borrador apelacion` y `/borrador coincidencia` generan plantillas con campos para completar fuera del chat. No envían solicitudes.
+- En la copia local de DeleBot se han registrado /norma, /normativas, /fuentes, /texto y /borrador en src/dispatcher.py. Se mantiene la comprobación de grupos de src/main.py y la respuesta en el mismo hilo. Solo el bot independiente escucha preguntas sin comando.
+- Para sincronizar el núcleo tras cada revisión ejecuta `python instalar_delebot.py ../dele-bot` y reconstruye la imagen de DeleBot. En una instalación nueva registra las cinco rutas con el handler src.commands.normativa.handle. El sincronizador solo copia los módulos, el adaptador y el catálogo, sin modificar la configuración de Telegram ni la base de datos. El índice opcional se monta en /app/src/normativa_us/textos.local.json.
+- Ejecuta `python -m unittest -v` en este repositorio y `python -m unittest -v test_normativa` en la copia de DeleBot antes de desplegar.
+
 ## Mantenimiento y texto completo opcional
 
 1. Contrasta cada disposición con el [BOUS](https://www.us.es/bous) y [Secretaría General](https://www.us.es/laUS/secretaria-general/normativas). Busca modificaciones posteriores, disposiciones transitorias, instrucciones y normas del centro.
-2. Ejecuta `python actualizar.py` en una red con acceso a los dominios oficiales. Compara huellas del texto extraído. La primera descarga y los cambios terminan con código distinto de cero para pedir revisión. Una URL antigua puede seguir funcionando aunque una nueva norma la sustituya.
+2. Ejecuta `python actualizar.py --panel` en una red con acceso a los dominios oficiales. Compara huellas del texto extraído. Abre revision.local.html para comparar los bloques y el último número del BOUS. El comando sin --panel solo verifica cambios en los textos y devuelve error si hay diferencias. Una URL antigua puede seguir funcionando aunque una nueva norma la sustituya.
 3. Revisa manualmente los cambios, actualiza fuentes, fichas, pruebas y fechas en catalogo.json. Al cambiar de curso adapta también el control de curso en base_datos.py y los mensajes. Desde el 1 de julio de 2027 el bot deriva al portal hasta nueva revisión. Es una fecha interna, no una derogación.
-4. Tras revisar ejecuta `python actualizar.py --aceptar`. Solo sustituye textos.local.json al completar todas las descargas. En Docker monta el fichero en /app/textos.local.json en modo de solo lectura. No publiques el índice.
-5. Con el índice instalado, /texto palabras clave busca todas esas palabras en una página PDF o bloque HTML y muestra un fragmento de la primera coincidencia. Puede incluir índices o encabezados. Revisa siempre el enlace. La extracción no incluye OCR. Si no se instala, las fichas siguen operativas.
+4. Tras la revisión ejecuta el comando con la huella que aparece en el panel. revision.py comprueba que la instantánea y el catálogo siguen siendo los revisados antes de instalar textos.local.json. El informe y el índice son privados. El panel requiere un directorio con permisos de escritura. En Docker monta el fichero en /app/textos.local.json en modo de solo lectura. No publiques el índice.
+5. Con el índice instalado, /texto palabras clave divide las páginas o bloques en pasajes solapados y puntúa con BM25 los que contienen al menos el 65 % de las palabras de búsqueda relevantes. Puede incluir índices o encabezados. Revisa siempre el enlace. La extracción no incluye OCR. Si no se instala, las fichas siguen operativas.
 
 ## Decisión técnica
 
 La versión anterior usaba MiniLM y FAISS por PDF y por usuario, sin umbral de relevancia. Devolvía hasta diez artículos concatenados. El código importaba Transformers sin generar una síntesis. La instalación además incluía paquetes CUDA y dos paquetes de Telegram.
 
-Para esta escala se priorizan respuestas revisables, referencias y funcionamiento en CPU. Python, python-telegram-bot, pypdf y JSON bastan para un piloto. La búsqueda por palabras no interpreta todos los sinónimos ni determina si se cumplen requisitos personales. Antes de ampliar el servicio, evaluar con preguntas anonimizadas de Delegación la fuente correcta en primer lugar, las abstenciones y los errores de plazo. Valorar búsqueda semántica multilingüe si falla la cobertura.
+Para esta escala se priorizan respuestas revisables, referencias y funcionamiento en CPU. Python, python-telegram-bot, pypdf y JSON bastan para un piloto. La búsqueda por palabras no interpreta todos los sinónimos ni determina si se cumplen requisitos personales. Antes de ampliar el servicio, evaluar con preguntas anonimizadas de Delegación la fuente correcta en primer lugar, las abstenciones y los errores de plazo. La ruta opcional híbrida requiere instalar sentence-transformers con soporte para local_files_only y definir MODELO_LOCAL_US con la ruta absoluta de un modelo multilingüe de confianza ya instalado. Se combinan BM25 (65 %) y similitud de embeddings (35 %) en los doce mejores pasajes. No descarga modelos ni genera interpretaciones legales. Prueba la calidad del modelo antes de activarlo. El detector de boletines compara números durante la ejecución manual y no interpreta automáticamente derogaciones.

@@ -5,6 +5,11 @@ import unicodedata
 from datetime import date
 from pathlib import Path
 
+if __package__:
+    from .recuperar import seleccionar
+else:
+    from recuperar import seleccionar
+
 RAIZ = Path(__file__).resolve().parent
 DATOS = json.loads((RAIZ / "catalogo.json").read_text(encoding="utf8"))
 FUENTES = DATOS["fuentes"]
@@ -34,13 +39,34 @@ def buscar(pregunta, filtro="todas"):
             filtro = "comp"
     if {"no", "presento"} <= q:
         q.add("presentado")
+    for variantes, termino in [
+        ({"solapamiento", "solapan", "coincidencia", "pisan"}, "coinciden"),
+        ({"reclamar", "reclamacion", "impugnar", "apelar", "recurro", "reclamo", "recurrir"}, "apelacion"),
+        ({"reviso", "revisar", "revision", "revisan"}, "revision"),
+        ({"convalidacion", "convalidaciones"}, "reconocimiento"),
+        ({"publican", "publicacion", "publicar", "publicarse"}, "publicar"),
+        ({"np"}, "presentado"),
+        ({"compensarme"}, "compensacion"),
+    ]:
+        if q & variantes:
+            q.add(termino)
+    if "nombre" in q and q & {"tfg", "tfm", "tfe"} and not q & {"sentido", "legal"}:
+        return []
+    if "honor" in q and filtro == "todas":
+        filtro = "eva"
+    if "nombre" in q and filtro == "todas":
+        filtro = "nombre"
     ranking = []
     for ficha in DATOS["fichas"]:
         if filtro not in ("todas", ficha["fuente"]):
             continue
+        if "apelacion" in q and q & {"tfg", "tfm", "tfe"} and ficha["fuente"] != "tfg":
+            continue
         if ficha["fuente"] == "comp" and filtro != "comp":
             continue
         if ficha["fuente"] == "ets" and not q & {"etsii", "adjudicacion", "oficio"}:
+            continue
+        if ficha["fuente"] == "nombre" and "nombre" not in q and filtro != "nombre":
             continue
         claves = palabras(ficha["claves"])
         comunes = q & claves
@@ -79,31 +105,26 @@ def responder(pregunta, filtro="todas"):
                        f'{fuente["titulo"]} · {ficha["articulo"]}\n{fuente["url"]}')
     if not bloques:
         return ("Sin coincidencia fiable en el filtro " + filtro +
-                ". Prueba /normativa todas o /texto con palabras clave.\n" + PORTAL)
+                ". Consulta /normativas o prueba /texto con palabras clave.\n" + PORTAL)
     return "\n\n".join(bloques) + "\n\nOrientación · 2026/27 · " + DATOS["revision"]
 
 
 def texto(consulta, filtro="todas"):
     if aviso():
         return aviso()
+    if any(a != "2026" or b not in ("27", "2027") for a, b in
+           re.findall(r"\b(20\d\d)\s*[/–-]\s*(\d{2,4})\b", consulta)):
+        return "Índice limitado al curso 2026/27. Consulta " + PORTAL
     if not INDICE.exists():
         return "Índice de textos no instalado. Consulta /fuentes."
     indice = json.loads(INDICE.read_text(encoding="utf8"))
     if indice["revision"] != DATOS["revision"]:
         return "Índice pendiente de actualizar. Consulta /fuentes."
-    claves = palabras(consulta) - set("el la los las de en un una y a del para que".split())
-    if not claves:
-        return "Uso: /texto proyecto docente"
-    for codigo, paginas in indice["paginas"].items():
-        if filtro not in ("todas", codigo):
-            continue
-        for numero, pagina in enumerate(paginas, 1):
-            if claves <= palabras(pagina):
-                ubicacion = "BOUS" if codigo == "mat" else f"pág. PDF {numero}"
-                fuente = FUENTES[codigo]
-                if len(pagina) > 2300:
-                    pos = max(0, pagina.lower().find(max(sorted(claves), key=len)) - 350)
-                    pagina = "…" + pagina[pos:pos + 2300] + "…"
-                return (f'{fuente["titulo"]} · {ubicacion} · coincidencia literal\n'
-                        f'{pagina[:2400]}\n{fuente["url"]}')
-    return "Sin coincidencia literal. Prueba menos palabras o consulta /fuentes."
+    resultado = seleccionar(consulta, indice["paginas"], filtro)
+    if not resultado:
+        return "Sin coincidencia suficiente. Consulta /fuentes."
+    codigo, numero, pasaje = resultado
+    fuente = FUENTES[codigo]
+    lugar = "BOUS" if codigo == "mat" else f"pág. PDF {numero}"
+    return (f'{fuente["titulo"]} · {lugar} · extracto orientativo\n'
+            f'{pasaje[:2200]}\n{fuente["url"]}')
