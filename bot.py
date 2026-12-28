@@ -1,4 +1,6 @@
+import asyncio
 import os
+from consultas import consulta as consultar
 import sys
 from base_datos import FUENTES, responder, texto
 
@@ -6,7 +8,7 @@ AYUDA = ("Orientación estudiantil US · 2026/27. No envíes datos personales.\n
          "Pregunta, por ejemplo, «¿Me coinciden dos exámenes finales?»\n"
          "/normativas — filtros\n/normativa eva — elegir fuente\n"
          "/normativa todas — quitar filtro\n/fuentes — enlaces oficiales\n"
-         "/texto proyecto docente — buscar en documentos instalados")
+         "/borrador — modelos de escritos\n/norma — consultar sin filtro previo\n/texto proyecto docente — buscar en documentos instalados")
 
 
 async def manejar(update, context):
@@ -27,8 +29,10 @@ async def manejar(update, context):
             salida = "Filtro seleccionado: " + codigo
         else:
             salida = "Usa un código de /normativas o /normativa todas."
+    elif comando in ("/norma", "/borrador"):
+        salida = consultar(comando, consulta)
     elif comando == "/texto":
-        salida = texto(consulta, filtro)
+        salida = await asyncio.to_thread(texto, consulta, filtro)
     else:
         salida = responder(mensaje.text, filtro)
     await mensaje.reply_text(salida, disable_web_page_preview=True)
@@ -38,7 +42,7 @@ def aplicacion(token):
     from telegram.ext import Application, CommandHandler, MessageHandler, filters
     app = Application.builder().token(token).build()
     app.add_handler(CommandHandler(["start", "help", "normativas", "normativa",
-                                    "fuentes", "texto"], manejar))
+                                    "fuentes", "texto", "norma", "borrador"], manejar))
     app.add_handler(MessageHandler(filters.TEXT & ~filters.COMMAND, manejar))
     return app
 
