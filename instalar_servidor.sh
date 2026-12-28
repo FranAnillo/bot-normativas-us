@@ -58,6 +58,9 @@ fi
 sudo -v
 printf 'US_OLLAMA_MODEL=%s\n' "$modelo" | sudo -n tee "$config/modelo" >/dev/null
 sudo chmod 600 "$config/modelo"
+if [[ -f "$base/current/textos.local.json" ]] && cmp -s catalogo.json "$base/current/catalogo.json"; then
+    install -m 644 "$base/current/textos.local.json" "$destino/textos.local.json"
+fi
 sudo chown -R root:root "$destino"
 sudo chmod 755 "$destino"
 sudo install -m 644 normativas-us.service "$unidad"
@@ -73,4 +76,4 @@ if ! sudo systemctl restart normativas-us.service || ! sleep 6 || ! systemctl is
     fi
     exit 1
 fi
-echo "Servicio normativas-us activo. En Telegram prueba /ia ¿Cómo reviso mi nota?"
+echo "Servicio normativas-us activo. En privado prueba ¿Cómo reviso mi nota?"

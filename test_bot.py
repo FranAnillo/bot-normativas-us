@@ -92,9 +92,9 @@ class Consultas(unittest.TestCase):
 class Telegram(unittest.IsolatedAsyncioTestCase):
     async def test_comandos(self):
         self.assertEqual(len(aplicacion("123:test").handlers[0]), 2)
-        mensaje = SimpleNamespace(reply_text=AsyncMock())
+        mensaje = SimpleNamespace(reply_text=AsyncMock(), chat=SimpleNamespace(type='private'), from_user=None)
         update = SimpleNamespace(effective_message=mensaje)
-        ctx = SimpleNamespace(user_data={})
+        ctx = SimpleNamespace(user_data={}, bot=SimpleNamespace(username="normativas_us_bot"))
         for comando in ["/normativa eva", "/normativa ../privado", "/fuentes", "/help"]:
             mensaje.text = comando
             await manejar(update, ctx)

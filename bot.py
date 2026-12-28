@@ -1,4 +1,5 @@
 import asyncio
+import html
 import os
 from pathlib import Path
 from ollama_us import consultar_ia
@@ -6,41 +7,106 @@ from consultas import consulta as consultar
 import sys
 from base_datos import FUENTES, responder, texto
 
-AYUDA = ("Orientación estudiantil US · 2026/27. No envíes datos personales.\n"
-         "Pregunta, por ejemplo, «¿Me coinciden dos exámenes finales?»\n"
-         "/ia pregunta — buscar con Ollama local\n"
-         "/normativas — filtros\n/normativa eva — elegir fuente\n"
-         "/normativa todas — quitar filtro\n/fuentes — enlaces oficiales\n"
-         "/borrador — modelos de escritos\n/norma — consultar sin filtro previo\n/texto proyecto docente — buscar en documentos instalados")
+AYUDA = ("Pregúntame por la normativa de la Universidad de Sevilla.\n\n"
+         "En privado, escribe tu pregunta directamente. En grupos, mencióname con @{usuario}.\n\n"
+         "Por ejemplo, «¿Cuánto tardan en publicar las notas?»\n\n"
+         "/fuentes · Normas oficiales\n/borrador · Modelos de escritos\n"
+         "/help · Todos los comandos\n\nEvita incluir datos personales.")
+
+COMANDOS = ("\n\n/normativas · Ver códigos\n/normativa eva · Filtrar en privado\n"
+            "/normativa todas · Quitar el filtro\n/norma eva pregunta · Filtrar una consulta\n"
+            "/ia pregunta · Equivale a preguntar directamente\n/texto palabras · Buscar en el índice")
+
+
+def dirigir(mensaje, usuario):
+    if mensaje.chat.type not in ("private", "group", "supergroup"):
+        return None
+    if mensaje.from_user and mensaje.from_user.is_bot:
+        return None
+    texto = mensaje.text.strip()
+    destino = "@" + usuario.lower()
+    primero = texto.split(maxsplit=1)[0] if texto else ""
+    comando, arroba, nombre = primero.partition("@")
+    dirigido = comando.startswith("/") and arroba and nombre.lower() == usuario.lower()
+    if comando.startswith("/") and arroba and not dirigido:
+        return None
+    if mensaje.chat.type != "private" and not dirigido:
+        # Telegram calcula offsets en UTF-16. parse_entity también maneja los emojis.
+        menciones = [e for e in mensaje.entities if e.type == "mention"
+                     and mensaje.parse_entity(e).lower() == destino]
+        if not menciones:
+            return None
+        datos = mensaje.text.encode("utf-16-le")
+        for e in sorted(menciones, key=lambda x: -x.offset):
+            datos = datos[:2*e.offset] + b" \x00" + datos[2*(e.offset+e.length):]
+        texto = datos.decode("utf-16-le").strip(" \t\r\n,:;")
+    if not texto:
+        return "/start", ""
+    if not texto.startswith("/"):
+        return "/ia", texto
+    partes = texto.split(maxsplit=1)
+    orden, _, nombre = partes[0].lower().partition("@")
+    if nombre and nombre != usuario.lower():
+        return None
+    return orden, partes[1].strip() if len(partes) > 1 else ""
+
+
+def formato(salida):
+    lineas = salida.splitlines()
+    if len(lineas) < 4 or not lineas[3].startswith("https://") or " · " not in lineas[2]:
+        return html.escape(salida)
+    titulo, cuerpo, norma, enlace = map(html.escape, lineas[:4])
+    return f'<b>{titulo}</b>\n\n{cuerpo}\n\n<a href="{enlace}">{norma}</a>'
 
 
 async def manejar(update, context):
     mensaje = update.effective_message
-    comando, _, consulta = mensaje.text.partition(" ")
-    comando = comando.split("@")[0].lower()
-    filtro = context.user_data.get("filtro", "todas")
+    ruta = dirigir(mensaje, context.bot.username)
+    if ruta is None:
+        return
+    comando, consulta = ruta
+    grupo = mensaje.chat.type != "private"
+    filtro = "todas" if grupo else context.user_data.get("filtro", "todas")
     if comando in ("/start", "/help"):
-        salida = AYUDA
+        salida = AYUDA.format(usuario=context.bot.username)
+        if comando == "/help":
+            salida += COMANDOS
     elif comando in ("/fuentes", "/normativas"):
-        salida = f"Filtro actual: {filtro}\n/normativa todas\n" + "\n".join(
+        salida = f"Filtro actual: {filtro}\n" + "\n".join(
             f'{k} · {v["titulo"]}' + ("\n" + v["url"] if comando == "/fuentes" else "")
             for k, v in FUENTES.items())
     elif comando == "/normativa":
         codigo = consulta.strip().lower()
-        if codigo in FUENTES or codigo == "todas":
+        if grupo:
+            salida = "En grupos usa /norma eva seguido de la pregunta y mencióname."
+        elif codigo in FUENTES or codigo == "todas":
             context.user_data["filtro"] = codigo
             salida = "Filtro seleccionado: " + codigo
         else:
             salida = "Usa un código de /normativas o /normativa todas."
-    elif comando in ("/norma", "/borrador"):
+    elif comando == "/borrador":
         salida = consultar(comando, consulta)
-    elif comando == "/ia":
+    elif comando in ("/ia", "/norma"):
+        partes = consulta.split(maxsplit=1)
+        if comando == "/norma":
+            filtro = "todas"
+            if partes and partes[0].lower() in FUENTES:
+                filtro = partes[0].lower()
+                consulta = partes[1] if len(partes) > 1 else ""
         salida = await asyncio.to_thread(consultar_ia, consulta, filtro)
     elif comando == "/texto":
         salida = await asyncio.to_thread(texto, consulta, filtro)
     else:
-        salida = responder(mensaje.text, filtro)
-    await mensaje.reply_text(salida, disable_web_page_preview=True)
+        return
+    opciones = {"disable_web_page_preview": True}
+    if grupo:
+        opciones["reply_to_message_id"] = mensaje.message_id
+        if mensaje.is_topic_message:
+            opciones["message_thread_id"] = mensaje.message_thread_id
+    if comando in ("/ia", "/norma"):
+        salida = formato(salida)
+        opciones["parse_mode"] = "HTML"
+    await mensaje.reply_text(salida, **opciones)
 
 
 def aplicacion(token):

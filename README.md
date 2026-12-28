@@ -31,7 +31,7 @@ Usa un único proceso de polling por token. El bot no almacena consultas en una 
 
 ## Consultas y fuentes
 
-Pregunta directamente o usa /normativas y /normativa eva para filtrar. /normativa todas restablece la búsqueda. /fuentes lista enlaces. Los antiguos nombres de PDF dejan de ser argumentos válidos. El contenido histórico de normativas_pdf queda fuera del buscador y de la imagen.
+En privado pregunta directamente o usa /normativas y /normativa eva para filtrar. /normativa todas restablece la búsqueda. /fuentes lista enlaces. Los antiguos nombres de PDF dejan de ser argumentos válidos. El contenido histórico de normativas_pdf queda fuera del buscador y de la imagen.
 
 - `mat` [Matrícula de Grado y Máster · BOUS 19/2026](https://www.us.es/bous-numeros/numero-19-30-de-junio-2026/resolucion-de-la-rectora-de-29-de-junio-de-2026-reguladora)
 - `comp` [Compensación curricular · Acuerdo 5.1/CG 23-6-26](https://cat.us.es/sites/default/files/CAT/NORMATIVA%20MATRICULA/procedimiento-de-revision-extraordinaria.pdf)
@@ -49,7 +49,7 @@ Pregunta directamente o usa /normativas y /normativa eva para filtrar. /normativ
 
 - `/norma eva ¿Cómo reviso mi nota?` aplica el filtro solo a esa pregunta. Sin código busca en todo el catálogo.
 - `/borrador apelacion` y `/borrador coincidencia` generan plantillas con campos para completar fuera del chat. No envían solicitudes.
-- En la copia local de DeleBot se han registrado /norma, /normativas, /fuentes, /texto y /borrador en src/dispatcher.py. Se mantiene la comprobación de grupos de src/main.py y la respuesta en el mismo hilo. Solo el bot independiente escucha preguntas sin comando.
+- En la copia local de DeleBot se han registrado /norma, /normativas, /fuentes, /texto y /borrador en src/dispatcher.py. Se mantiene la comprobación de grupos de src/main.py y la respuesta en el mismo hilo. En el bot independiente, los grupos requieren una mención explícita al usuario del bot o un comando dirigido como /ia@normativas_us_bot. No basta responder a un mensaje anterior. Las consultas en grupos no heredan filtros privados.
 - Para sincronizar el núcleo tras cada revisión ejecuta `python instalar_delebot.py ../dele-bot` y reconstruye la imagen de DeleBot. En una instalación nueva registra las cinco rutas con el handler src.commands.normativa.handle. El sincronizador solo copia los módulos, el adaptador y el catálogo, sin modificar la configuración de Telegram ni la base de datos. El índice opcional se monta en /app/src/normativa_us/textos.local.json.
 - Ejecuta `python -m unittest -v` en este repositorio y `python -m unittest -v test_normativa` en la copia de DeleBot antes de desplegar.
 
@@ -81,4 +81,4 @@ systemctl is-active normativas-us
 
 El instalador solicita el token exclusivo sin eco y valida la identidad y ausencia de webhook. No reutilices el token de otro proceso de polling. Para rotarlo ejecuta `bash instalar_servidor.sh --nuevo-token`. systemd carga el secreto desde /etc/normativas-us/telegram. Se crea una versión aislada en /opt/normativas-us y se activa el servicio al arrancar. Para detenerlo usa `sudo systemctl disable --now normativas-us`.
 
-Prueba en Telegram `/ia ¿Cómo reviso mi nota?`. Solo /ia usa Ollama para seleccionar una ficha. El modelo devuelve un identificador y el bot muestra el resumen y el enlace del catálogo. La selección puede ser incorrecta. Las preguntas normales siguen usando palabras clave. El índice opcional de /texto se prepara por separado con el panel. Si se ha revisado, instálalo en la versión activa con `sudo install -m 644 textos.local.json /opt/normativas-us/current/textos.local.json` después de cada despliegue. El servicio nativo comparte el localhost del servidor. El contenedor Docker aislado no comparte ese localhost.
+Prueba en privado «¿Cómo reviso mi nota?» y en grupos «@normativas_us_bot ¿Cuánto tardan en publicar las notas?». El texto libre, /ia y /norma usan el mismo buscador. Para consultas frecuentes se elige directamente la ficha por intención. Si no se identifica una regla, Ollama selecciona una ficha. El modelo devuelve un identificador y el bot muestra el resumen y el enlace del catálogo. La selección puede ser incorrecta. Si el modelo no está disponible se intenta la búsqueda por palabras clave. El índice opcional de /texto se prepara por separado con el panel. Las actualizaciones conservan el índice activo si el catálogo no cambia. Si se ha revisado, instálalo en la versión activa con `sudo install -m 644 textos.local.json /opt/normativas-us/current/textos.local.json` después de cada despliegue. El servicio nativo comparte el localhost del servidor. El contenedor Docker aislado no comparte ese localhost.
