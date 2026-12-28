@@ -24,7 +24,7 @@ sudo install -d -m 755 "$base"
 sudo install -d -m 700 "$config"
 destino=$(sudo mktemp -d "$base/version.XXXXXXXX")
 sudo chown "$(id -u):$(id -g)" "$destino"
-cp bot.py base_datos.py catalogo.json consultas.py recuperar.py ollama_us.py actualizar.py revision.py test_bot.py test_ollama.py requirements.txt "$destino/"
+cp menu_us.py bienvenida.jpg test_menu.py bot.py base_datos.py catalogo.json consultas.py recuperar.py ollama_us.py actualizar.py revision.py test_bot.py test_ollama.py requirements.txt "$destino/"
 python3 -m venv "$destino/.venv"
 py="$destino/.venv/bin/python"
 "$py" -m pip install --disable-pip-version-check -q -r "$destino/requirements.txt"

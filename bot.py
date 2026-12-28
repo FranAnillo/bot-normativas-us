@@ -2,6 +2,7 @@ import asyncio
 import html
 import os
 from pathlib import Path
+from menu_us import Teclado, bienvenida, boton, navegar
 from ollama_us import consultar_ia
 from consultas import consulta as consultar
 import sys
@@ -67,10 +68,12 @@ async def manejar(update, context):
     comando, consulta = ruta
     grupo = mensaje.chat.type != "private"
     filtro = "todas" if grupo else context.user_data.get("filtro", "todas")
-    if comando in ("/start", "/help"):
+    if comando in ("/start", "/menu"):
+        await bienvenida(mensaje, context.bot.username)
+        return
+    if comando == "/help":
         salida = AYUDA.format(usuario=context.bot.username)
-        if comando == "/help":
-            salida += COMANDOS
+        salida += "\n/menu · Abrir el menú visual" + COMANDOS
     elif comando in ("/fuentes", "/normativas"):
         salida = f"Filtro actual: {filtro}\n" + "\n".join(
             f'{k} · {v["titulo"]}' + ("\n" + v["url"] if comando == "/fuentes" else "")
@@ -106,15 +109,18 @@ async def manejar(update, context):
     if comando in ("/ia", "/norma"):
         salida = formato(salida)
         opciones["parse_mode"] = "HTML"
+    if not grupo:
+        opciones["reply_markup"] = Teclado([[boton("🏠 Abrir menú", "abrir")]])
     await mensaje.reply_text(salida, **opciones)
 
 
 def aplicacion(token):
-    from telegram.ext import Application, CommandHandler, MessageHandler, filters
+    from telegram.ext import Application, CallbackQueryHandler, CommandHandler, MessageHandler, filters
     app = Application.builder().token(token).build()
-    app.add_handler(CommandHandler(["start", "help", "normativas", "normativa",
+    app.add_handler(CommandHandler(["start", "menu", "help", "normativas", "normativa",
                                     "fuentes", "texto", "norma", "borrador", "ia"], manejar))
     app.add_handler(MessageHandler(filters.TEXT & ~filters.COMMAND, manejar))
+    app.add_handler(CallbackQueryHandler(navegar, pattern=r"^us:"), group=1)
     return app
 
 

@@ -82,3 +82,11 @@ systemctl is-active normativas-us
 El instalador solicita el token exclusivo sin eco y valida la identidad y ausencia de webhook. No reutilices el token de otro proceso de polling. Para rotarlo ejecuta `bash instalar_servidor.sh --nuevo-token`. systemd carga el secreto desde /etc/normativas-us/telegram. Se crea una versión aislada en /opt/normativas-us y se activa el servicio al arrancar. Para detenerlo usa `sudo systemctl disable --now normativas-us`.
 
 Prueba en privado «¿Cómo reviso mi nota?» y en grupos «@normativas_us_bot ¿Cuánto tardan en publicar las notas?». El texto libre, /ia y /norma usan el mismo buscador. Para consultas frecuentes se elige directamente la ficha por intención. Si no se identifica una regla, Ollama selecciona una ficha. El modelo devuelve un identificador y el bot muestra el resumen y el enlace del catálogo. La selección puede ser incorrecta. Si el modelo no está disponible se intenta la búsqueda por palabras clave. El índice opcional de /texto se prepara por separado con el panel. Las actualizaciones conservan el índice activo si el catálogo no cambia. Si se ha revisado, instálalo en la versión activa con `sudo install -m 644 textos.local.json /opt/normativas-us/current/textos.local.json` después de cada despliegue. El servicio nativo comparte el localhost del servidor. El contenedor Docker aislado no comparte ese localhost.
+
+## Menú visual en Telegram
+
+En privado, /start y /menu presentan la imagen de bienvenida y los botones. También puedes escribir directamente. Los botones recorren las fichas del catálogo y enlazan con las fuentes sin consultar a Ollama. Los modelos de escritos se completan fuera del chat. Si falla el envío de la imagen, el menú sigue disponible en texto.
+
+En grupos usa /menu@normativas_us_bot para abrir el menú privado. Las preguntas con mención siguen contestándose en el grupo. La imagen de bienvenida no sustituye al avatar de la cuenta.
+
+Para actualizar desde la rama servidor/ollama-us ejecuta `git pull --ff-only && bash instalar_servidor.sh`. El instalador conserva el token anterior y ejecuta las pruebas antes de cambiar la versión activa.
