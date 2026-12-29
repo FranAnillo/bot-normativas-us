@@ -1,68 +1,97 @@
-# Bot de orientación normativa · Universidad de Sevilla
+<p align="center">
+  <a href="https://t.me/normativas_us_bot"><img src="https://raw.githubusercontent.com/FranAnillo/bot-normativas-us/81b2100bd5aa81294cd8219e240fa3ec0ea646db/bienvenida.jpg" alt="Normativas US · Bot de Telegram para estudiantes" width="600"></a>
+</p>
 
-Proyecto independiente para estudiantes y delegaciones. Curso 2026/27. Revisión documental del 28 de diciembre de 2026. Las 26 fichas son resúmenes orientativos. No resuelven expedientes individuales ni cubren todas las disposiciones de la US.
+# Normativas US
 
-## Probar en local
+**[Abrir el bot en Telegram](https://t.me/normativas_us_bot) · [Guía de uso](https://github.com/FranAnillo/bot-normativas-us/wiki/Consultas) · [Fuentes oficiales](https://github.com/FranAnillo/bot-normativas-us/wiki/Fuentes)**
 
-La consulta de fichas solo necesita Python. Se recomienda 3.12.
+¿Te coinciden dos finales? ¿Quieres saber cuándo se publican las notas o cómo solicitar la compensación curricular? Normativas US te ayuda a encontrar el artículo que trata tu caso y a leerlo en el documento original de la Universidad de Sevilla.
 
-```sh
-python3 bot.py "¿Puedo pedir la compensatoria con tres convocatorias?"
-python3 bot.py "¿Qué hago si me coinciden dos exámenes finales?"
+Proyecto independiente para estudiantes y delegaciones. **Curso 2026/27 · 26 fichas · 10 fuentes**. Última revisión del catálogo el 28 de diciembre de 2026.
+
+## Prueba una consulta
+
+Abre [@normativas_us_bot](https://t.me/normativas_us_bot), pulsa **Iniciar** y pregunta en privado. Para probarlo en una versión anterior, antepón `/ia` a la pregunta.
+
+> ¿Cuánto tiempo tiene un profesor para publicar las notas de un examen final?
+
+En este caso interesa el **artículo 25**, que trata la publicación de calificaciones provisionales. Si la nota ya está publicada y quieres revisarla, pregunta por el **artículo 26**. Puedes comprobar ambos en la [normativa de evaluación y calificación](https://www.us.es/sites/default/files/secretaria-general/bous/files/2025_04_02RSGNormativaConsolidadaEvaluacionAsignaturas2025.03.18_firmado.pdf).
+
+| Quiero… | Cómo hacerlo en la versión con menú |
+| --- | --- |
+| Explorar los ocho temas | Abre `/menu` en privado. |
+| Consultar desde un grupo | Escribe `@normativas_us_bot ¿Qué hago si me coinciden dos finales?` |
+| Buscar en una norma concreta | Prueba `/norma eva revisión de examen`. |
+| Preparar un escrito | Usa `/borrador apelacion` o `/borrador coincidencia`. |
+| Comprobar la referencia | Abre el enlace de la respuesta o envía `/fuentes`. |
+
+**Antes de iniciar un trámite**, confirma el curso, el centro y el plazo en la fuente oficial. El calendario de adjudicación de TFE de la ETSII es específico de esa escuela. El bot puede elegir una ficha equivocada y no presenta solicitudes. Completa los escritos fuera del chat. Evita enviar DNI, expedientes y datos médicos.
+
+## Cómo funciona
+
+El menú abre fichas revisadas. Para preguntas abiertas, la versión de servidor aplica reglas a consultas frecuentes y puede pedir a un modelo local de Ollama que elija una ficha. El modelo devuelve un identificador. El programa obtiene el texto, el artículo y el enlace del catálogo. Si Ollama falla, se utiliza la búsqueda por palabras. Telegram sigue procesando los mensajes.
+
+La búsqueda opcional `/texto` recupera pasajes de un índice de PDF y HTML mediante BM25. Requiere que alguien revise e instale el índice. La consulta de fichas funciona sin él.
+
+## Ejecutar el proyecto
+
+| Rama | Qué incluye |
+| --- | --- |
+| [`main`](https://github.com/FranAnillo/bot-normativas-us/tree/main) | Motor de consulta, bot básico, panel de revisión y adaptador para DeleBot. |
+| [`servidor/ollama-us`](https://github.com/FranAnillo/bot-normativas-us/tree/servidor/ollama-us) | Versión independiente con menú visual, menciones en grupos, selección con Ollama e instalador para Ubuntu. |
+
+Para probar el motor sin token ni conexión a Telegram, usa Python 3.12 y ejecuta estos comandos. La consulta de terminal utiliza la búsqueda por palabras.
+
+```bash
+git clone --depth 1 --filter=blob:none --sparse --branch servidor/ollama-us https://github.com/FranAnillo/bot-normativas-us.git
+cd bot-normativas-us
+python3 bot.py "¿Qué requisitos tiene la compensatoria?"
 ```
 
-Para Telegram, las pruebas y la descarga de textos:
+<details>
+<summary><strong>Desarrollo, pruebas y despliegue</strong></summary>
 
-```sh
+```bash
 python3 -m venv .venv
 . .venv/bin/activate
 python -m pip install -r requirements.txt
 python -m unittest -v
 ```
 
-Configura TELEGRAM_BOT_TOKEN mediante el gestor de secretos o el entorno del proceso. Ejecuta `python bot.py`. En Docker, con la variable exportada:
+Para iniciar Telegram de forma manual, proporciona `TELEGRAM_BOT_TOKEN` desde el entorno del proceso y ejecuta `python bot.py`. Usa un token propio y un único proceso de polling. No guardes el token en el código ni lo publiques en incidencias.
 
-```sh
-docker build -t normativa-us .
-docker run --rm -e TELEGRAM_BOT_TOKEN normativa-us
+**Ubuntu con systemd.** Desde la rama `servidor/ollama-us`, con un modelo de chat instalado en Ollama en `127.0.0.1:11434`, ejecuta como usuario habitual con sudo:
+
+```bash
+python3 ollama_us.py --probar
+bash instalar_servidor.sh
+systemctl is-active normativas-us
 ```
 
-Usa un único proceso de polling por token. El bot no almacena consultas en una base de datos. Telegram procesa los mensajes. Evita compartir expedientes, DNI o documentación médica. Los filtros se guardan en memoria por usuario y se reinician al parar.
+El instalador solicita el token sin mostrarlo, ejecuta las pruebas e instala el servicio independiente. Para elegir otro modelo local, exporta `US_OLLAMA_MODEL` antes de instalar. Para rotar la credencial usa `bash instalar_servidor.sh --nuevo-token`. Para detener el servicio ejecuta `sudo systemctl disable --now normativas-us`.
 
-## Consultas y fuentes
+**Docker.** Con el token exportado, ejecuta `docker build -t normativa-us .` y `docker run --rm -e TELEGRAM_BOT_TOKEN normativa-us`. El contenedor aislado no comparte el localhost del servidor. Para usar Ollama en el mismo equipo, la opción documentada es el servicio nativo.
 
-Pregunta directamente o usa /normativas y /normativa eva para filtrar. /normativa todas restablece la búsqueda. /fuentes lista enlaces. Los antiguos nombres de PDF dejan de ser argumentos válidos. El contenido histórico de normativas_pdf queda fuera del buscador y de la imagen.
+**DeleBot.** El adaptador es opcional. En una copia compatible, `python instalar_delebot.py ../dele-bot` copia el motor y el adaptador. Registra las rutas de consulta en el dispatcher de DeleBot y prueba la integración antes de reconstruir su imagen.
 
-- `mat` [Matrícula de Grado y Máster · BOUS 19/2026](https://www.us.es/bous-numeros/numero-19-30-de-junio-2026/resolucion-de-la-rectora-de-29-de-junio-de-2026-reguladora)
-- `comp` [Compensación curricular · Acuerdo 5.1/CG 23-6-26](https://cat.us.es/sites/default/files/CAT/NORMATIVA%20MATRICULA/procedimiento-de-revision-extraordinaria.pdf)
-- `eva` [Evaluación y calificación · BOUS 4/2025](https://www.us.es/sites/default/files/secretaria-general/bous/files/2025_04_02RSGNormativaConsolidadaEvaluacionAsignaturas2025.03.18_firmado.pdf)
-- `est` [Estatutos · Decreto 98/2025](https://www.juntadeandalucia.es/boja/2025/508/BOJA25-508-00085-6229-01_00319829.pdf)
-- `doc` [Actividades docentes · RGAD consolidado](https://www.us.es/sites/default/files/2019-05/RGAD_consolidado.pdf)
-- `tfg` [Trabajos fin de estudios · BOUS 5/2017](https://www.us.es/sites/default/files/secretaria-general/normativa/files/bous-2017-09-27-Acuerdo4.1-CG-20-7-17.pdf)
-- `ets` [ETSII · Adjudicación de oficio · 23/11/2026](https://www.informatica.us.es/docs/orgdocente/calendario-adjudicaciones-TFE.pdf)
-- `conv` [Convivencia · BOUS 10/2022](https://www.us.es/sites/default/files/secretaria-general/normativa/files/bous-2022-11-16-Acuerdo2.4-CU-11-11-22-NormasConvivencia.pdf)
-- `dis` [Régimen disciplinario · BOUS 10/2022](https://www.us.es/sites/default/files/secretaria-general/normativa/files/bous-2022-11-16-Acuerdo2.4-CU-11-11-22-RegDisciplinarioEstudiantes.pdf)
+</details>
 
-- `nombre` [Nombre de uso común · BOUS 31/2026](https://www.us.es/sites/default/files/secretaria-general/bous/files/2026_31_01Acuerdo5.1CG2026.11.09_firmado.pdf)
+<details>
+<summary><strong>Revisar el catálogo y actualizar el índice documental</strong></summary>
 
-## Versión 2 · Consultas compartidas con DeleBot
+1. Contrasta los documentos con el [BOUS](https://www.us.es/bous-numeros), [Secretaría General](https://www.us.es/laUS/secretaria-general/normativas) y las instrucciones de cada centro.
+2. En un directorio con permisos de escritura, ejecuta `python actualizar.py --panel`. Abre `revision.local.html` para comparar el texto y comprobar el número del último boletín. Un enlace que sigue funcionando puede apuntar a una disposición sustituida.
+3. Revisa las diferencias, actualiza `catalogo.json`, las reglas, el menú y las pruebas que correspondan. Regenera el panel si cambia el catálogo. La fecha interna de revisión del 1 de julio de 2027 no indica una derogación.
+4. Ejecuta el comando con la huella que muestra el panel. `revision.py` verifica la descarga y el catálogo antes de instalar `textos.local.json`. Mantén los archivos de revisión y el índice fuera de Git.
+5. Para el servicio nativo, copia el índice aprobado con `sudo install -m 644 textos.local.json /opt/normativas-us/current/textos.local.json`. En Docker monta el fichero de solo lectura en `/app/textos.local.json`.
 
-- `/norma eva ¿Cómo reviso mi nota?` aplica el filtro solo a esa pregunta. Sin código busca en todo el catálogo.
-- `/borrador apelacion` y `/borrador coincidencia` generan plantillas con campos para completar fuera del chat. No envían solicitudes.
-- En la copia local de DeleBot se han registrado /norma, /normativas, /fuentes, /texto y /borrador en src/dispatcher.py. Se mantiene la comprobación de grupos de src/main.py y la respuesta en el mismo hilo. Solo el bot independiente escucha preguntas sin comando.
-- Para sincronizar el núcleo tras cada revisión ejecuta `python instalar_delebot.py ../dele-bot` y reconstruye la imagen de DeleBot. En una instalación nueva registra las cinco rutas con el handler src.commands.normativa.handle. El sincronizador solo copia los módulos, el adaptador y el catálogo, sin modificar la configuración de Telegram ni la base de datos. El índice opcional se monta en /app/src/normativa_us/textos.local.json.
-- Ejecuta `python -m unittest -v` en este repositorio y `python -m unittest -v test_normativa` en la copia de DeleBot antes de desplegar.
+El índice no aplica OCR. La búsqueda híbrida opcional requiere instalar `sentence-transformers` y configurar `MODELO_LOCAL_US` con la ruta a un modelo local. Esta opción es independiente de Ollama.
 
-## Mantenimiento y texto completo opcional
+</details>
 
-1. Contrasta cada disposición con el [BOUS](https://www.us.es/bous) y [Secretaría General](https://www.us.es/laUS/secretaria-general/normativas). Busca modificaciones posteriores, disposiciones transitorias, instrucciones y normas del centro.
-2. Ejecuta `python actualizar.py --panel` en una red con acceso a los dominios oficiales. Compara huellas del texto extraído. Abre revision.local.html para comparar los bloques y el último número del BOUS. El comando sin --panel solo verifica cambios en los textos y devuelve error si hay diferencias. Una URL antigua puede seguir funcionando aunque una nueva norma la sustituya.
-3. Revisa manualmente los cambios, actualiza fuentes, fichas, pruebas y fechas en catalogo.json. Al cambiar de curso adapta también el control de curso en base_datos.py y los mensajes. Desde el 1 de julio de 2027 el bot deriva al portal hasta nueva revisión. Es una fecha interna, no una derogación.
-4. Tras la revisión ejecuta el comando con la huella que aparece en el panel. revision.py comprueba que la instantánea y el catálogo siguen siendo los revisados antes de instalar textos.local.json. El informe y el índice son privados. El panel requiere un directorio con permisos de escritura. En Docker monta el fichero en /app/textos.local.json en modo de solo lectura. No publiques el índice.
-5. Con el índice instalado, /texto palabras clave divide las páginas o bloques en pasajes solapados y puntúa con BM25 los que contienen al menos el 65 % de las palabras de búsqueda relevantes. Puede incluir índices o encabezados. Revisa siempre el enlace. La extracción no incluye OCR. Si no se instala, las fichas siguen operativas.
+## Ayuda a mejorar las respuestas
 
-## Decisión técnica
+[Abre una incidencia](https://github.com/FranAnillo/bot-normativas-us/issues/new) con la pregunta anonimizada, el resultado que esperabas y la referencia oficial. Las incidencias son públicas.
 
-La versión anterior usaba MiniLM y FAISS por PDF y por usuario, sin umbral de relevancia. Devolvía hasta diez artículos concatenados. El código importaba Transformers sin generar una síntesis. La instalación además incluía paquetes CUDA y dos paquetes de Telegram.
-
-Para esta escala se priorizan respuestas revisables, referencias y funcionamiento en CPU. Python, python-telegram-bot, pypdf y JSON bastan para un piloto. La búsqueda por palabras no interpreta todos los sinónimos ni determina si se cumplen requisitos personales. Antes de ampliar el servicio, evaluar con preguntas anonimizadas de Delegación la fuente correcta en primer lugar, las abstenciones y los errores de plazo. La ruta opcional híbrida requiere instalar sentence-transformers con soporte para local_files_only y definir MODELO_LOCAL_US con la ruta absoluta de un modelo multilingüe de confianza ya instalado. Se combinan BM25 (65 %) y similitud de embeddings (35 %) en los doce mejores pasajes. No descarga modelos ni genera interpretaciones legales. Prueba la calidad del modelo antes de activarlo. El detector de boletines compara números durante la ejecución manual y no interpreta automáticamente derogaciones.
+[Wiki del proyecto](https://github.com/FranAnillo/bot-normativas-us/wiki) · [Francisco José Anillo Carrasco](https://frananillo.github.io/MyPersonalPage/#proyectos)
